@@ -18,6 +18,7 @@ import {
   Armchair,
   QrCode,
   AlertTriangle,
+  BellRing,
 } from 'lucide-react';
 
 interface WelcomeFormProps {
@@ -76,6 +77,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     });
   };
 
+  const currentYear = new Date().getFullYear();
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
       {/* Top Navbar Bersih Khusus Pelanggan */}
@@ -113,12 +116,11 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
         </div>
       </header>
 
-      {/* Main Content: Rapat di Atas pada Layar HP, Terpusat di Desktop */}
-      <main className="flex-1 flex items-start lg:items-center justify-center px-4 pt-5 pb-6 sm:py-10">
+      {/* Main Content */}
+      <main className="flex-1 flex items-start lg:items-center justify-center px-4 pt-5 pb-4 sm:py-10">
         <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
           {/* Kolom Kiri: Logo Kafe + Branding & Highlight Ikon */}
           <div className="lg:col-span-6 space-y-3.5 sm:space-y-5 text-center lg:text-left">
-            {/* Logo Kafe di Atas Judul (Proporsional & Tanpa Ruang Kosong Berlebih) */}
             <div className="flex flex-col items-center lg:items-start gap-3">
               {settings.logoUrl ? (
                 <div className="p-1.5 rounded-3xl bg-white border border-slate-200/90 shadow-xs">
@@ -152,7 +154,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
               </p>
             </div>
 
-            {/* 3 Kartu Info Singkat */}
+            {/* 3 Kartu Info Singkat (Desktop / Tablet) */}
             <div className="hidden sm:grid grid-cols-3 gap-3 pt-1">
               <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 text-left space-y-2 shadow-2xs">
                 <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
@@ -195,9 +197,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
             </div>
           </div>
 
-          {/* Kolom Kanan: Card Formulir Check-In Meja */}
-          <div className="lg:col-span-6">
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-sm max-w-md mx-auto w-full space-y-5">
+          {/* Kolom Kanan: Card Formulir Check-In Meja + Mini Info Cards Khusus HP */}
+          <div className="lg:col-span-6 space-y-3.5 max-w-md mx-auto w-full">
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-sm w-full space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900">Registrasi Meja</h2>
@@ -349,15 +351,49 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </span>
               </div>
             </div>
+
+            {/* 3 Mini Kartu Info Layanan di Bawah Card (Khusus Tampilan HP) */}
+            <div className="sm:hidden grid grid-cols-3 gap-2">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-2.5 text-center space-y-1 shadow-2xs">
+                <div className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                  <QrCode className="w-3.5 h-3.5" />
+                </div>
+                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">QRIS & Tunai</p>
+                <p className="text-[9px] text-slate-400">Bayar Praktis</p>
+              </div>
+
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-2.5 text-center space-y-1 shadow-2xs">
+                <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                  <BellRing className="w-3.5 h-3.5" />
+                </div>
+                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">Antar ke Meja</p>
+                <p className="text-[9px] text-slate-400">Tanpa Antre</p>
+              </div>
+
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-2.5 text-center space-y-1 shadow-2xs">
+                <div className="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                  <Clock className="w-3.5 h-3.5" />
+                </div>
+                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">08.00–23.00</p>
+                <p className="text-[9px] text-slate-400">Buka Setiap Hari</p>
+              </div>
+            </div>
           </div>
         </div>
       </main>
 
-      <footer className="py-3.5 text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5 px-4">
-        <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-        <span className="truncate">
-          {settings.cafeName} • {settings.tagline}
-        </span>
+      {/* Footer Info Aplikasi & Copyright Dinamis */}
+      <footer className="py-4 px-4 text-center space-y-1 border-t border-slate-200/60 bg-white/70">
+        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-600">
+          <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+          <span className="truncate">
+            {settings.cafeName} • {settings.tagline}
+          </span>
+        </div>
+        <p className="text-[10px] text-slate-400 font-medium">
+          &copy; {currentYear} {settings.cafeName}. Powered by{' '}
+          <span className="font-bold text-emerald-700">{settings.posTitle}</span> — Digital Self-Order System
+        </p>
       </footer>
     </div>
   );
