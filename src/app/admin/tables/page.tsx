@@ -13,7 +13,6 @@ import {
   ExternalLink,
   CheckCircle2,
   UserCheck,
-  Sparkles,
   ScanLine,
 } from 'lucide-react';
 
@@ -75,13 +74,14 @@ export default function AdminTablesQrPage() {
     return `${origin}/?table=${tableNum}`;
   };
 
-const handleDownloadQr = async (tableNum: string) => {
+  const handleDownloadQr = async (tableNum: string) => {
     const ref = qrRefs.current[tableNum];
     if (ref) {
       const safeCafeName = settings.cafeName.replace(/[^a-zA-Z0-9]+/g, '-');
       await ref.downloadCardPng({
         filename: `Kartu-QR-Meja-${tableNum}-${safeCafeName}`,
         cafeName: settings.cafeName,
+        tagline: settings.tagline,
         tableNum,
         wifiPassword: settings.wifiPassword,
         logoUrl: settings.logoUrl,
@@ -162,7 +162,7 @@ const handleDownloadQr = async (tableNum: string) => {
         </div>
       </div>
 
-      {/* Grid Kartu QR Meja Premium */}
+      {/* Grid Kartu QR Meja Premium (Logo Medali di Tengah) */}
       <div
         id="printable-qr-grid"
         className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
@@ -180,10 +180,10 @@ const handleDownloadQr = async (tableNum: string) => {
                 isOccupied ? 'border-rose-300' : 'border-slate-200/90 hover:border-emerald-300'
               }`}
             >
-              {/* Dekorasi Header Card */}
-              <div className="bg-slate-900 text-white px-4 pt-3.5 pb-4 text-center relative overflow-hidden">
-                <div className="absolute -right-4 -top-4 w-16 h-16 rounded-full bg-emerald-500/20 pointer-events-none" />
-                <div className="absolute -left-4 -bottom-4 w-14 h-14 rounded-full bg-amber-400/15 pointer-events-none" />
+              {/* Header Gradasi Gelap */}
+              <div className="bg-linear-to-br from-slate-900 via-slate-800 to-emerald-950 text-white px-4 pt-3.5 pb-10 text-center relative overflow-hidden">
+                <div className="absolute -right-6 -top-6 w-20 h-20 rounded-full bg-emerald-500/15 pointer-events-none" />
+                <div className="absolute -left-6 -top-4 w-16 h-16 rounded-full bg-amber-400/15 pointer-events-none" />
 
                 {/* Status Bar Admin (Tidak ikut tercetak) */}
                 <div className="no-print flex items-center justify-between mb-2.5 pb-2 border-b border-white/10">
@@ -217,27 +217,37 @@ const handleDownloadQr = async (tableNum: string) => {
                   )}
                 </div>
 
-                {/* Nama & Logo Kafe */}
-                <div className="flex items-center justify-center gap-2">
+                <p className="text-[9px] font-extrabold tracking-[0.18em] text-emerald-300 uppercase">
+                  Self-Order Digital Menu
+                </p>
+                <div className="w-10 h-0.5 bg-emerald-400/40 rounded-full mx-auto mt-1" />
+              </div>
+
+              {/* Medali Logo Kafe di Tengah (Overlap Header & Area Putih) */}
+              <div className="-mt-8 relative z-10 flex flex-col items-center px-4 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-white p-1.5 border border-slate-200 shadow-md flex items-center justify-center">
                   {settings.logoUrl ? (
                     <img
                       src={settings.logoUrl}
                       alt={settings.cafeName}
-                      className="w-6 h-6 rounded-lg object-cover border border-white/20 shrink-0"
+                      className="w-full h-full rounded-xl object-cover"
                     />
                   ) : (
-                    <div className="w-6 h-6 rounded-lg bg-emerald-500/25 text-emerald-300 flex items-center justify-center shrink-0">
-                      <Coffee className="w-3.5 h-3.5" />
+                    <div className="w-full h-full rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+                      <Coffee className="w-7 h-7" />
                     </div>
                   )}
-                  <span className="text-xs font-extrabold tracking-tight truncate max-w-[165px]">
-                    {settings.cafeName}
-                  </span>
-                  <Sparkles className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
                 </div>
 
-                {/* Pill Nomor Meja */}
-                <div className="mt-2 inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-emerald-500 text-white text-xs font-extrabold tracking-widest uppercase shadow-xs">
+                <h3 className="font-extrabold text-slate-900 text-sm mt-2.5 leading-tight truncate max-w-full">
+                  {settings.cafeName}
+                </h3>
+                <p className="text-[10px] text-slate-400 truncate max-w-full mt-0.5">
+                  {settings.tagline}
+                </p>
+
+                {/* Badge Pill Nomor Meja */}
+                <div className="mt-2.5 inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-linear-to-r from-emerald-600 to-emerald-500 text-white text-xs font-extrabold tracking-widest uppercase shadow-2xs">
                   <Armchair className="w-3.5 h-3.5" />
                   <span>MEJA {tableNum}</span>
                 </div>
@@ -246,11 +256,10 @@ const handleDownloadQr = async (tableNum: string) => {
               {/* Area Tengah: Frame Viewfinder + Styled QR Code dengan Logo */}
               <div className="p-4 flex flex-col items-center text-center space-y-3">
                 <div className="relative p-3 rounded-2xl bg-white border border-slate-200 shadow-xs">
-                  {/* Aksen Sudut Viewfinder Emerald */}
-                  <span className="w-3.5 h-3.5 border-t-2 border-l-2 border-emerald-500 rounded-tl-md absolute -top-1 -left-1" />
-                  <span className="w-3.5 h-3.5 border-t-2 border-r-2 border-emerald-500 rounded-tr-md absolute -top-1 -right-1" />
-                  <span className="w-3.5 h-3.5 border-b-2 border-l-2 border-emerald-500 rounded-bl-md absolute -bottom-1 -left-1" />
-                  <span className="w-3.5 h-3.5 border-b-2 border-r-2 border-emerald-500 rounded-br-md absolute -bottom-1 -right-1" />
+                  <span className="w-3.5 h-3.5 border-t-2 border-l-2 border-emerald-600 rounded-tl-md absolute -top-1 -left-1" />
+                  <span className="w-3.5 h-3.5 border-t-2 border-r-2 border-emerald-600 rounded-tr-md absolute -top-1 -right-1" />
+                  <span className="w-3.5 h-3.5 border-b-2 border-l-2 border-emerald-600 rounded-bl-md absolute -bottom-1 -left-1" />
+                  <span className="w-3.5 h-3.5 border-b-2 border-r-2 border-emerald-600 rounded-br-md absolute -bottom-1 -right-1" />
 
                   <BrandedQrCode
                     ref={(el) => {
@@ -258,7 +267,7 @@ const handleDownloadQr = async (tableNum: string) => {
                     }}
                     url={scanUrl}
                     logoUrl={settings.logoUrl}
-                    size={160}
+                    size={156}
                   />
                 </div>
 
@@ -266,19 +275,19 @@ const handleDownloadQr = async (tableNum: string) => {
                 <div className="space-y-1.5 w-full">
                   <div className="inline-flex items-center justify-center gap-1.5 text-xs font-extrabold text-slate-900">
                     <ScanLine className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Scan untuk Pesan & Bayar</span>
+                    <span>Scan Kamera HP untuk Pesan</span>
                   </div>
 
-                  <div className="mx-auto w-fit px-3 py-1 rounded-xl bg-sky-50 border border-sky-100 text-[11px] text-slate-600 flex items-center justify-center gap-1.5">
-                    <Wifi className="w-3 h-3 text-sky-500 shrink-0" />
+                  <div className="mx-auto w-fit px-3 py-1 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-[11px] text-emerald-800 flex items-center justify-center gap-1.5">
+                    <Wifi className="w-3 h-3 text-emerald-600 shrink-0" />
                     <span>
-                      WiFi: <strong className="font-mono text-slate-800">{settings.wifiPassword}</strong>
+                      WiFi: <strong className="font-mono">{settings.wifiPassword}</strong>
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Footer Tombol Download HD PNG & Tes Link (Tidak ikut tercetak) */}
+              {/* Footer Tombol Download HD PNG & Tes Link */}
               <div className="no-print px-4 pb-4 pt-1 grid grid-cols-2 gap-2">
                 <button
                   type="button"

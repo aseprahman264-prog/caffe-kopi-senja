@@ -6,6 +6,7 @@ import QRCodeStyling from 'qr-code-styling';
 export interface BrandedQrCardPayload {
   filename: string;
   cafeName: string;
+  tagline?: string;
   tableNum: string;
   wifiPassword: string;
   logoUrl?: string;
@@ -114,11 +115,11 @@ const BrandedQrCode = forwardRef<BrandedQrRef, BrandedQrCodeProps>(
     }, [url, activeLogo, size]);
 
     useImperativeHandle(ref, () => ({
-      downloadCardPng: async ({ filename, cafeName, tableNum, wifiPassword }) => {
-        // 1. Render QR Code beresolusi tinggi (360x360)
+      downloadCardPng: async ({ filename, cafeName, tagline, tableNum, wifiPassword }) => {
+        // 1. Render QR Code beresolusi tinggi (350x350)
         const hdQr = new QRCodeStyling({
-          width: 360,
-          height: 360,
+          width: 350,
+          height: 350,
           type: 'canvas',
           data: url,
           image: activeLogo,
@@ -147,155 +148,206 @@ const BrandedQrCode = forwardRef<BrandedQrRef, BrandedQrCodeProps>(
         const qrImg = await loadImage(qrBlobUrl);
         const logoImg = await loadImage(activeLogo);
 
-        // 2. Siapkan Canvas Kartu Meja HD (640 x 880 px)
-        const W = 640;
-        const H = 880;
+        // 2. Siapkan Canvas Kartu Meja Premium (680 x 980 px)
+        const W = 680;
+        const H = 980;
         const canvas = document.createElement('canvas');
         canvas.width = W;
         canvas.height = H;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        // Background putih penuh + border luar kartu
+        // Background luar putih bersih
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, W, H);
 
-        drawRoundedRect(ctx, 12, 12, W - 24, H - 24, 44);
+        // Bingkai Kartu Utama
+        drawRoundedRect(ctx, 16, 16, W - 32, H - 32, 48);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.lineWidth = 4;
         ctx.strokeStyle = '#e2e8f0';
         ctx.stroke();
 
-        // Clip isi kartu agar sudut atas mengikuti rounded card
+        // Clip seluruh isi di dalam bingkai kartu
         ctx.save();
-        drawRoundedRect(ctx, 14, 14, W - 28, H - 28, 42);
+        drawRoundedRect(ctx, 18, 18, W - 36, H - 36, 46);
         ctx.clip();
 
-        // Header Gelap Premium (Slate 900)
-        const HEADER_H = 225;
-        ctx.fillStyle = '#0f172a';
+        // --- BAGIAN HEADER GELAP PREMIUM DENGAN GRADASI ---
+        const HEADER_H = 195;
+        const headerGrad = ctx.createLinearGradient(0, 0, W, HEADER_H);
+        headerGrad.addColorStop(0, '#0f172a');
+        headerGrad.addColorStop(0.55, '#1e293b');
+        headerGrad.addColorStop(1, '#064e3b');
+        ctx.fillStyle = headerGrad;
         ctx.fillRect(0, 0, W, HEADER_H);
 
-        // Lingkaran dekorasi halus di header
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+        // Pola lingkaran dekoratif halus di dalam header (ter-clip rapi)
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
         ctx.beginPath();
-        ctx.arc(W - 40, 35, 95, 0, Math.PI * 2);
+        ctx.arc(W - 55, 45, 110, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
         ctx.beginPath();
-        ctx.arc(45, HEADER_H - 15, 75, 0, Math.PI * 2);
+        ctx.arc(65, 30, 90, 0, Math.PI * 2);
         ctx.fill();
 
-        // Logo & Nama Kafe di Header
-        ctx.font = '800 28px system-ui, -apple-system, sans-serif';
-        const titleText = cafeName.slice(0, 26);
-        const titleWidth = ctx.measureText(titleText).width;
-        const logoSize = 46;
-        const totalHeaderRowW = logoSize + 14 + titleWidth;
-        const startX = (W - totalHeaderRowW) / 2;
+        // Label kecil di puncak header
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('SELF-ORDER DIGITAL MENU', W / 2, 56);
 
+        // Garis aksen tipis di bawah label
+        ctx.fillStyle = 'rgba(110, 231, 183, 0.35)';
+        drawRoundedRect(ctx, W / 2 - 44, 74, 88, 3, 2);
+        ctx.fill();
+
+        // --- LOGO KAFE BESAR DI TENGAH (OVERLAP HEADER & AREA PUTIH) ---
+        const logoBoxSize = 116;
+        const logoBoxX = (W - logoBoxSize) / 2;
+        const logoBoxY = HEADER_H - logoBoxSize / 2; // 137
+
+        // Shadow lembut di belakang medali logo
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        drawRoundedRect(ctx, logoBoxX, logoBoxY, logoBoxSize, logoBoxSize, 32);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+
+        // Border medali logo
+        drawRoundedRect(ctx, logoBoxX, logoBoxY, logoBoxSize, logoBoxSize, 32);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.stroke();
+
+        // Gambar Logo di dalam Medali Tengah
         if (logoImg) {
+          const innerPad = 10;
+          const innerSize = logoBoxSize - innerPad * 2;
           ctx.save();
-          drawRoundedRect(ctx, startX, 46, logoSize, logoSize, 12);
+          drawRoundedRect(ctx, logoBoxX + innerPad, logoBoxY + innerPad, innerSize, innerSize, 24);
           ctx.clip();
-          ctx.drawImage(logoImg, startX, 46, logoSize, logoSize);
+          ctx.drawImage(logoImg, logoBoxX + innerPad, logoBoxY + innerPad, innerSize, innerSize);
           ctx.restore();
         }
 
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(titleText, startX + logoSize + 14, 69);
+        // --- NAMA KAFE & TAGLINE DI BAWAH LOGO TENGAH ---
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 32px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(cafeName.slice(0, 28), W / 2, 290);
 
-        // Pill Badge "MEJA XX"
-        const badgeW = 240;
-        const badgeH = 54;
+        if (tagline) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '600 17px system-ui, -apple-system, sans-serif';
+          ctx.fillText(tagline.slice(0, 44), W / 2, 322);
+        }
+
+        // --- BADGE PILL "MEJA XX" ---
+        const badgeW = 230;
+        const badgeH = 50;
         const badgeX = (W - badgeW) / 2;
-        const badgeY = 126;
-        drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 27);
-        ctx.fillStyle = '#10b981';
+        const badgeY = tagline ? 348 : 330;
+
+        const badgeGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY);
+        badgeGrad.addColorStop(0, '#059669');
+        badgeGrad.addColorStop(1, '#10b981');
+        drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 25);
+        ctx.fillStyle = badgeGrad;
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 24px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
+        ctx.font = '900 22px system-ui, -apple-system, sans-serif';
         ctx.fillText(`MEJA ${tableNum}`, W / 2, badgeY + badgeH / 2 + 1);
 
-        // Bingkai Kotak QR Code di Tengah
-        const frameSize = 420;
+        // --- BINGKAI KOTAK QR CODE DI TENGAH ---
+        const frameSize = 406;
         const frameX = (W - frameSize) / 2;
-        const frameY = 272;
-        drawRoundedRect(ctx, frameX, frameY, frameSize, frameSize, 34);
+        const frameY = badgeY + 72;
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.07)';
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetY = 6;
+        drawRoundedRect(ctx, frameX, frameY, frameSize, frameSize, 36);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
+        ctx.restore();
+
+        drawRoundedRect(ctx, frameX, frameY, frameSize, frameSize, 36);
         ctx.lineWidth = 3;
-        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeStyle = '#e2e8f0';
         ctx.stroke();
 
-        // Aksen Sudut Viewfinder Emerald
-        const cornerLen = 34;
-        const cornerPad = 14;
-        ctx.strokeStyle = '#10b981';
+        // Aksen Sudut Viewfinder Emerald Tebal
+        const cLen = 36;
+        const cPad = 14;
+        ctx.strokeStyle = '#059669';
         ctx.lineWidth = 6;
         ctx.lineCap = 'round';
 
         // Kiri Atas
         ctx.beginPath();
-        ctx.moveTo(frameX + cornerPad, frameY + cornerPad + cornerLen);
-        ctx.lineTo(frameX + cornerPad, frameY + cornerPad);
-        ctx.lineTo(frameX + cornerPad + cornerLen, frameY + cornerPad);
+        ctx.moveTo(frameX + cPad, frameY + cPad + cLen);
+        ctx.lineTo(frameX + cPad, frameY + cPad);
+        ctx.lineTo(frameX + cPad + cLen, frameY + cPad);
         ctx.stroke();
 
         // Kanan Atas
         ctx.beginPath();
-        ctx.moveTo(frameX + frameSize - cornerPad - cornerLen, frameY + cornerPad);
-        ctx.lineTo(frameX + frameSize - cornerPad, frameY + cornerPad);
-        ctx.lineTo(frameX + frameSize - cornerPad, frameY + cornerPad + cornerLen);
+        ctx.moveTo(frameX + frameSize - cPad - cLen, frameY + cPad);
+        ctx.lineTo(frameX + frameSize - cPad, frameY + cPad);
+        ctx.lineTo(frameX + frameSize - cPad, frameY + cPad + cLen);
         ctx.stroke();
 
         // Kiri Bawah
         ctx.beginPath();
-        ctx.moveTo(frameX + cornerPad, frameY + frameSize - cornerPad - cornerLen);
-        ctx.lineTo(frameX + cornerPad, frameY + frameSize - cornerPad);
-        ctx.lineTo(frameX + cornerPad + cornerLen, frameY + frameSize - cornerPad);
+        ctx.moveTo(frameX + cPad, frameY + frameSize - cPad - cLen);
+        ctx.lineTo(frameX + cPad, frameY + frameSize - cPad);
+        ctx.lineTo(frameX + cPad + cLen, frameY + frameSize - cPad);
         ctx.stroke();
 
         // Kanan Bawah
         ctx.beginPath();
-        ctx.moveTo(frameX + frameSize - cornerPad - cornerLen, frameY + frameSize - cornerPad);
-        ctx.lineTo(frameX + frameSize - cornerPad, frameY + frameSize - cornerPad);
-        ctx.lineTo(frameX + frameSize - cornerPad, frameY + frameSize - cornerPad - cornerLen);
+        ctx.moveTo(frameX + frameSize - cPad - cLen, frameY + frameSize - cPad);
+        ctx.lineTo(frameX + frameSize - cPad, frameY + frameSize - cPad);
+        ctx.lineTo(frameX + frameSize - cPad, frameY + frameSize - cPad - cLen);
         ctx.stroke();
 
         // Gambar QR HD di dalam Frame
         if (qrImg) {
-          ctx.drawImage(qrImg, frameX + 30, frameY + 30, 360, 360);
+          ctx.drawImage(qrImg, frameX + 28, frameY + 28, 350, 350);
         }
 
-        // Teks Ajakan Scan
+        // --- TEKS INSTRUKSI & INFO WIFI DI BAGIAN BAWAH ---
+        const textY = frameY + frameSize + 36;
         ctx.fillStyle = '#0f172a';
-        ctx.font = '800 26px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Scan untuk Pesan & Bayar', W / 2, 742);
+        ctx.font = '800 25px system-ui, -apple-system, sans-serif';
+        ctx.fillText('Scan Kamera HP untuk Pesan', W / 2, textY);
 
-        // Pill Info WiFi di Bagian Bawah
+        // Pill WiFi Modern
         const wifiText = `WiFi: ${wifiPassword || 'Free Guest WiFi'}`;
-        ctx.font = '700 21px ui-monospace, SFMono-Regular, Menlo, monospace';
-        const wifiW = Math.max(290, ctx.measureText(wifiText).width + 64);
-        const wifiH = 48;
+        ctx.font = '700 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const wifiW = Math.max(300, ctx.measureText(wifiText).width + 64);
+        const wifiH = 46;
         const wifiX = (W - wifiW) / 2;
-        const wifiY = 776;
+        const wifiY = textY + 26;
 
         drawRoundedRect(ctx, wifiX, wifiY, wifiW, wifiH, 16);
-        ctx.fillStyle = '#f0f9ff';
+        ctx.fillStyle = '#f0fdf4';
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = '#bae6fd';
+        ctx.strokeStyle = '#bbf7d0';
         ctx.stroke();
 
-        ctx.fillStyle = '#0369a1';
+        ctx.fillStyle = '#047857';
         ctx.fillText(wifiText, W / 2, wifiY + wifiH / 2 + 1);
 
         ctx.restore();
