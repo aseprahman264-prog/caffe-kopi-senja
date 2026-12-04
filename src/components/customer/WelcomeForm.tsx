@@ -31,8 +31,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   const isLockedByQr = Boolean(initialTable);
   const activeTable = isLockedByQr ? initialTable : manualTable;
 
-  const maxQuickTables = Math.min(8, Math.max(1, settings.tableCount || 8));
-  const quickTables = Array.from({ length: maxQuickTables }, (_, i) =>
+  // Tampilkan seluruh nomor meja sesuai pengaturan (1 sampai settings.tableCount)
+  const totalTables = Math.max(1, Math.min(100, settings.tableCount || 15));
+  const allTables = Array.from({ length: totalTables }, (_, i) =>
     String(i + 1).padStart(2, '0')
   );
 
@@ -180,7 +181,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   />
                 </div>
 
-                {/* Nomor Meja: Terkunci Otomatis jika Scan QR, atau Input Manual */}
+                {/* Nomor Meja: Terkunci Otomatis jika Scan QR, atau Pilih Lengkap 1 - totalTables */}
                 {isLockedByQr ? (
                   <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -202,7 +203,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   <div>
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <Hash className="w-3.5 h-3.5 text-sky-600" /> Nomor Meja (1 – {settings.tableCount})
+                        <Hash className="w-3.5 h-3.5 text-sky-600" /> Nomor Meja (1 – {totalTables})
                       </label>
                       {manualTable && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
@@ -213,23 +214,26 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                     </div>
 
                     <input
-                      type="text"
+                      type="number"
+                      min={1}
+                      max={totalTables}
                       required
-                      placeholder="Ketik nomor meja atau pilih di bawah"
+                      placeholder={`Ketik nomor meja (1–${totalTables}) atau pilih di bawah`}
                       value={manualTable}
                       onChange={(e) => setManualTable(e.target.value)}
                       className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white transition"
                     />
 
-                    <div className="grid grid-cols-4 gap-2 mt-2.5">
-                      {quickTables.map((num) => {
-                        const isSelected = manualTable === num;
+                    {/* Grid Seluruh Meja (1 sampai totalTables) dengan Scroll Rapi */}
+                    <div className="grid grid-cols-4 gap-2 mt-2.5 max-h-44 overflow-y-auto pr-1">
+                      {allTables.map((num) => {
+                        const isSelected = manualTable.padStart(2, '0') === num && manualTable !== '';
                         return (
                           <button
                             type="button"
                             key={num}
                             onClick={() => setManualTable(num)}
-                            className={`py-2 px-1.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1 transition active:scale-95 ${
+                            className={`py-2 px-1.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer ${
                               isSelected
                                 ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
                                 : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
@@ -250,7 +254,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition shadow-xs"
+                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
                 >
                   <span>Buka Daftar Menu</span>
                   <ArrowRight className="w-4 h-4" />
