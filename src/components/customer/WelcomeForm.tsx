@@ -37,12 +37,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     String(i + 1).padStart(2, '0')
   );
 
-  // Deteksi otomatis meja yang sedang memiliki pesanan aktif (status != 'completed')
-  // + dukungan override manual dari localStorage/settings jika diset kasir
   const occupiedMap = useMemo(() => {
     const map: Record<string, { customerName: string; source: 'order' | 'manual' }> = {};
 
-    // 1. Otomatis dari pesanan aktif di Supabase
     orders.forEach((order) => {
       if (order.status !== 'completed') {
         const key = order.tableNumber.padStart(2, '0');
@@ -53,7 +50,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
       }
     });
 
-    // 2. Manual override dari kasir (jika ada di settings tambahan)
     const manualOccupied = (settings as unknown as { occupiedTables?: string[] }).occupiedTables || [];
     manualOccupied.forEach((t) => {
       const key = t.padStart(2, '0');
@@ -117,17 +113,34 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
-        <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-          {/* Kolom Kiri: Branding Kafe & Highlight Ikon */}
-          <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 text-xs font-bold">
-              <Award className="w-3.5 h-3.5 text-amber-600" />
-              <span>Self-Order Digital Tanpa Antre</span>
+      {/* Main Content: Rapat di Atas pada Layar HP, Terpusat di Desktop */}
+      <main className="flex-1 flex items-start lg:items-center justify-center px-4 pt-5 pb-6 sm:py-10">
+        <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
+          {/* Kolom Kiri: Logo Kafe + Branding & Highlight Ikon */}
+          <div className="lg:col-span-6 space-y-3.5 sm:space-y-5 text-center lg:text-left">
+            {/* Logo Kafe di Atas Judul (Proporsional & Tanpa Ruang Kosong Berlebih) */}
+            <div className="flex flex-col items-center lg:items-start gap-3">
+              {settings.logoUrl ? (
+                <div className="p-1.5 rounded-3xl bg-white border border-slate-200/90 shadow-xs">
+                  <img
+                    src={settings.logoUrl}
+                    alt={settings.cafeName}
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                  <Coffee className="w-8 h-8 sm:w-10 sm:h-10" />
+                </div>
+              )}
+
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 text-xs font-bold">
+                <Award className="w-3.5 h-3.5 text-amber-600" />
+                <span>Self-Order Digital Tanpa Antre</span>
+              </div>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
                 Selamat Datang di{' '}
                 <span className="text-emerald-600">{settings.cafeName}</span>
@@ -135,7 +148,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
               <p className="text-xs sm:text-base text-slate-500 leading-relaxed max-w-md mx-auto lg:mx-0">
                 {isLockedByQr
                   ? `Nomor Meja #${initialTable} terdeteksi otomatis dari QR Code. Cukup masukkan namamu untuk mulai memesan.`
-                  : 'Isi nama dan nomor mejamu di samping untuk menikmati racikan kopi pilihan, minuman segar, serta hidangan hangat langsung ke mejamu.'}
+                  : 'Isi nama dan nomor mejamu di bawah untuk menikmati racikan kopi pilihan, minuman segar, serta hidangan hangat langsung ke mejamu.'}
               </p>
             </div>
 
@@ -199,7 +212,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </div>
               </div>
 
-              {/* Notif Peringatan Jika Meja Terpilih Sedang Terisi */}
               {selectedTableOccupant && (
                 <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-2.5 text-amber-900">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -215,7 +227,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Input Nama */}
                 <div>
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-emerald-600" /> Nama Pemesan
@@ -230,7 +241,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   />
                 </div>
 
-                {/* Nomor Meja: Terkunci Otomatis jika Scan QR, atau Geser Menyamping */}
                 {isLockedByQr ? (
                   <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -275,7 +285,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                       className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white transition"
                     />
 
-                    {/* Pill Meja Menyamping (2 Baris Horizontal Swipe) dengan Status Terisi/Kosong */}
                     <div className="mt-2.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                       <div className="grid grid-rows-2 grid-flow-col gap-2 w-max py-0.5">
                         {allTables.map((num) => {
@@ -333,7 +342,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </button>
               </form>
 
-              {/* Info WiFi ringkas khusus layar HP */}
               <div className="sm:hidden pt-3 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500">
                 <Wifi className="w-3.5 h-3.5 text-sky-500" />
                 <span>
@@ -345,7 +353,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
         </div>
       </main>
 
-      {/* Footer Minimalis Dinamis dari Settings */}
       <footer className="py-3.5 text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5 px-4">
         <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
         <span className="truncate">

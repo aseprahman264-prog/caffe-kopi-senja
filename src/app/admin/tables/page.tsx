@@ -75,11 +75,17 @@ export default function AdminTablesQrPage() {
     return `${origin}/?table=${tableNum}`;
   };
 
-  const handleDownloadQr = (tableNum: string) => {
+const handleDownloadQr = async (tableNum: string) => {
     const ref = qrRefs.current[tableNum];
     if (ref) {
       const safeCafeName = settings.cafeName.replace(/[^a-zA-Z0-9]+/g, '-');
-      ref.downloadPng(`QR-Meja-${tableNum}-${safeCafeName}`);
+      await ref.downloadCardPng({
+        filename: `Kartu-QR-Meja-${tableNum}-${safeCafeName}`,
+        cafeName: settings.cafeName,
+        tableNum,
+        wifiPassword: settings.wifiPassword,
+        logoUrl: settings.logoUrl,
+      });
     }
   };
 
