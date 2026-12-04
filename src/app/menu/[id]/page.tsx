@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useCafe } from '@/context/CafeContext';
@@ -15,6 +15,7 @@ import {
   Check,
   ShoppingCart,
   Zap,
+  Loader2,
 } from 'lucide-react';
 
 const DRINK_ADDONS = [
@@ -29,7 +30,7 @@ const FOOD_ADDONS = [
   { name: 'Sambal Matah / Chili Oil', price: 3000 },
 ];
 
-export default function MenuDetailPage() {
+function MenuDetailContent() {
   const params = useParams();
   const router = useRouter();
   const { menus, cart, addToCart } = useCafe();
@@ -326,5 +327,19 @@ export default function MenuDetailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function MenuDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+        </div>
+      }
+    >
+      <MenuDetailContent />
+    </Suspense>
   );
 }
