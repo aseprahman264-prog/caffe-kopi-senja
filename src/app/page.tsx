@@ -11,7 +11,7 @@ import OrderTracker from '@/components/customer/OrderTracker';
 import CategoryTabs from '@/components/customer/CategoryTabs';
 import MenuCard from '@/components/customer/MenuCard';
 import Footer from '@/components/customer/Footer';
-import { ShoppingBag, Search } from 'lucide-react';
+import { ShoppingBag, Search, X } from 'lucide-react';
 
 export default function CustomerPage() {
   const { menus, cart, orders, customer, saveCustomerSession, isHydrated } = useCafe();
@@ -55,7 +55,7 @@ export default function CustomerPage() {
   }, [isHydrated, customer, saveCustomerSession]);
 
   if (!isHydrated) {
-    return <div className="min-h-screen bg-slate-50" />;
+    return <div className="min-h-screen bg-white" />;
   }
 
   if (!customer) {
@@ -77,32 +77,42 @@ export default function CustomerPage() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50/70">
+    <div className="min-h-screen flex flex-col bg-white text-slate-900">
       <Navbar />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-4 pt-4 sm:pt-5 space-y-5">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-4 pt-3.5 sm:pt-5 pb-6 space-y-3.5 sm:space-y-4">
         <HeroBanner />
 
         <OrderTracker order={latestActiveOrder} />
 
         {/* Bar Pencarian + Filter Kategori */}
-        <div className="space-y-4">
+        <div className="space-y-3 pt-0.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari kopi, matcha, croissant, atau makanan..."
-              className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-2xl bg-white border border-slate-200/80 text-xs sm:text-sm focus:outline-none focus:border-emerald-500 shadow-2xs"
+              className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Hapus pencarian"
+                className="w-6 h-6 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <CategoryTabs selected={selectedCategory} onSelect={setSelectedCategory} />
         </div>
 
         {/* Grid Daftar Menu */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 pt-0.5">
           {filteredMenus.map((item) => (
             <MenuCard key={item.id} item={item} />
           ))}
