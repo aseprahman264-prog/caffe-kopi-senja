@@ -46,7 +46,9 @@ export default function MenuCard({ item }: MenuCardProps) {
             <div
               className={`absolute top-2 left-2 ${badgeStyle[item.badge].bg} text-white text-[9px] sm:text-[11px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full flex items-center gap-1`}
             >
-              {React.createElement(badgeStyle[item.badge].icon, { className: 'w-2.5 h-2.5 sm:w-3 sm:h-3 fill-white' })}
+              {React.createElement(badgeStyle[item.badge].icon, {
+                className: 'w-2.5 h-2.5 sm:w-3 sm:h-3 fill-white',
+              })}
               <span>{item.badge}</span>
             </div>
           )}
@@ -60,14 +62,22 @@ export default function MenuCard({ item }: MenuCardProps) {
           )}
         </div>
 
-        {/* Rating, Waktu, Nama & Deskripsi */}
+        {/* Rating Asli, Waktu, Nama & Deskripsi */}
         <div className="p-2.5 sm:p-4">
           <div className="flex items-center justify-between gap-1 text-[10px] sm:text-xs mb-1">
-            <span className="inline-flex items-center gap-1 font-bold text-slate-700">
-              <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-              {item.rating.toFixed(1)}
-              <span className="text-slate-400 font-normal">({item.reviewsCount})</span>
-            </span>
+            {item.reviewsCount > 0 ? (
+              <span className="inline-flex items-center gap-1 font-bold text-slate-700">
+                <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+                {item.rating.toFixed(1)}
+                <span className="text-slate-400 font-normal">({item.reviewsCount})</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 font-bold text-slate-400">
+                <Star className="w-3 h-3 text-amber-400" />
+                Baru
+              </span>
+            )}
+
             <span className="inline-flex items-center gap-1 text-slate-400 font-medium">
               <Clock className="w-3 h-3 text-sky-500" />
               {item.prepTime}
@@ -96,7 +106,7 @@ export default function MenuCard({ item }: MenuCardProps) {
             handleOpenDetail();
           }}
           aria-label={`Pesan ${item.name}`}
-          className="w-7 h-7 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 disabled:bg-slate-200 transition shrink-0"
+          className="w-7 h-7 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 disabled:bg-slate-200 transition shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span className="hidden sm:inline">Pesan</span>

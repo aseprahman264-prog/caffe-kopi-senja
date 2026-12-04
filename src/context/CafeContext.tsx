@@ -33,7 +33,8 @@ export const DEFAULT_SETTINGS: CafeSettings = {
 
 function parseHeroBanners(raw: unknown): string[] {
   if (!raw) return [];
-  if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  if (Array.isArray(raw))
+    return raw.filter((item): item is string => typeof item === 'string' && item.length > 0);
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
     if (!trimmed) return [];
@@ -59,8 +60,8 @@ const INITIAL_MENU: MenuItem[] = [
     category: 'Coffee',
     image: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=600&q=80',
     available: true,
-    rating: 4.9,
-    reviewsCount: 342,
+    rating: 0,
+    reviewsCount: 0,
     prepTime: '5 mnt',
     badge: 'Best Seller',
   },
@@ -72,8 +73,8 @@ const INITIAL_MENU: MenuItem[] = [
     category: 'Non-Coffee',
     image: 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=600&q=80',
     available: true,
-    rating: 4.8,
-    reviewsCount: 215,
+    rating: 0,
+    reviewsCount: 0,
     prepTime: '6 mnt',
     badge: 'New',
   },
@@ -85,8 +86,8 @@ const INITIAL_MENU: MenuItem[] = [
     category: 'Snacks',
     image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=600&q=80',
     available: true,
-    rating: 4.9,
-    reviewsCount: 189,
+    rating: 0,
+    reviewsCount: 0,
     prepTime: '4 mnt',
     badge: 'Best Seller',
   },
@@ -98,8 +99,8 @@ const INITIAL_MENU: MenuItem[] = [
     category: 'Main Course',
     image: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80',
     available: true,
-    rating: 5.0,
-    reviewsCount: 410,
+    rating: 0,
+    reviewsCount: 0,
     prepTime: '12 mnt',
     badge: 'Chef Pick',
   },
@@ -111,8 +112,8 @@ const INITIAL_MENU: MenuItem[] = [
     category: 'Coffee',
     image: 'https://images.unsplash.com/photo-1485808191679-5f86510681a2?auto=format&fit=crop&w=600&q=80',
     available: true,
-    rating: 4.7,
-    reviewsCount: 156,
+    rating: 0,
+    reviewsCount: 0,
     prepTime: '5 mnt',
   },
   {
@@ -123,8 +124,8 @@ const INITIAL_MENU: MenuItem[] = [
     category: 'Snacks',
     image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80',
     available: true,
-    rating: 4.8,
-    reviewsCount: 274,
+    rating: 0,
+    reviewsCount: 0,
     prepTime: '8 mnt',
   },
 ];
@@ -158,7 +159,7 @@ interface CafeContextType {
 const CafeContext = createContext<CafeContextType | undefined>(undefined);
 
 export function CafeProvider({ children }: { children: React.ReactNode }) {
-  const [menus, setMenus] = useState<MenuItem[]>(INITIAL_MENU);
+  const [rawMenus, setRawMenus] = useState<MenuItem[]>(INITIAL_MENU);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [customer, setCustomer] = useState<CustomerSession | null>(null);
@@ -189,7 +190,7 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
     ]);
 
     if (menuRes.data && menuRes.data.length > 0) {
-      setMenus(
+      setRawMenus(
         menuRes.data.map((row) => ({
           id: row.id,
           name: row.name,
@@ -198,8 +199,8 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
           category: row.category,
           image: row.image,
           available: row.available,
-          rating: Number(row.rating),
-          reviewsCount: row.reviews_count,
+          rating: 0,
+          reviewsCount: 0,
           prepTime: row.prep_time,
           badge: row.badge || undefined,
         }))
@@ -269,7 +270,7 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
         try {
           const savedMenus = localStorage.getItem('cafe_menus_v2');
           const savedOrders = localStorage.getItem('cafe_orders_v2');
-          if (savedMenus) setMenus(JSON.parse(savedMenus));
+          if (savedMenus) setRawMenus(JSON.parse(savedMenus));
           if (savedOrders) setOrders(JSON.parse(savedOrders));
         } catch {
           // Gunakan state default
@@ -306,8 +307,59 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
     };
   }, [fetchSupabaseData]);
 
+  // Hitung rating & jumlah ulasan REAL-TIME murni dari pesanan pelanggan yang sudah diberi rating
+  const menus = useMemo(() => {
+    const statsMap: Record<string, { totalStars: number; count: number }> = {};
+
+    orders.forEach((order) => {
+      if (typeof order.rating === 'number' && order.rating > 0) {
+        const uniqueMenuIdsInOrder = new Set(order.items.map((i) => i.menu.id));
+        uniqueMenuIdsInOrder.forEach((menuId) => {
+          if (!statsMap[menuId]) {
+            statsMap[menuId] = { totalStars: 0, count: 0 };
+          }
+          statsMap[menuId].totalStars += order.rating!;
+          statsMap[menuId].count += 1;
+        });
+      }
+    });
+
+    return rawMenus.map((menu) => {
+      const stat = statsMap[menu.id];
+      if (!stat || stat.count === 0) {
+        return {
+          ...menu,
+          rating: 0,
+          reviewsCount: 0,
+        };
+      }
+      return {
+        ...menu,
+        rating: Number((stat.totalStars / stat.count).toFixed(1)),
+        reviewsCount: stat.count,
+      };
+    });
+  }, [rawMenus, orders]);
+
+  // Ringkasan Rating Kafe Real-Time (murni dari ulasan pelanggan asli)
+  const cafeRatingSummary = useMemo(() => {
+    const ratedOrders = orders.filter((o) => typeof o.rating === 'number' && o.rating > 0);
+    const totalReviews = ratedOrders.length;
+    if (totalReviews === 0) {
+      return {
+        averageRating: '5.0',
+        totalReviews: 0,
+      };
+    }
+    const sum = ratedOrders.reduce((acc, o) => acc + (o.rating || 0), 0);
+    return {
+      averageRating: (sum / totalReviews).toFixed(1),
+      totalReviews,
+    };
+  }, [orders]);
+
   const syncLocalMenus = (newMenus: MenuItem[]) => {
-    setMenus(newMenus);
+    setRawMenus(newMenus);
     if (!isSupabaseConfigured) {
       localStorage.setItem('cafe_menus_v2', JSON.stringify(newMenus));
     }
@@ -346,8 +398,14 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
 
   const placeOrder = async (paymentMethod: 'QRIS' | 'Kasir') => {
     if (!customer || cart.length === 0) return null;
-    const totalPrice = cart.reduce((sum, item) => sum + (item.menu.price + item.addonPrice) * item.qty, 0);
-    const createdAtLabel = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const totalPrice = cart.reduce(
+      (sum, item) => sum + (item.menu.price + item.addonPrice) * item.qty,
+      0
+    );
+    const createdAtLabel = new Date().toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
     const newOrder: Order = {
       id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
       tableNumber: customer.tableNumber,
@@ -387,31 +445,11 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Simpan rating & ulasan pelanggan + perbarui rata-rata rating menu yang dipesan
   const rateOrder = async (orderId: string, rating: number, comment?: string) => {
-    const targetOrder = orders.find((o) => o.id === orderId);
-    if (!targetOrder) return;
-
     const updatedOrders = orders.map((o) =>
       o.id === orderId ? { ...o, rating, reviewComment: comment?.trim() || undefined } : o
     );
     syncLocalOrders(updatedOrders);
-
-    // Hitung ulang rating menu yang dibeli pada pesanan tersebut
-    const orderedMenuIds = new Set(targetOrder.items.map((item) => item.menu.id));
-    const updatedMenus = menus.map((menu) => {
-      if (!orderedMenuIds.has(menu.id)) return menu;
-      const nextCount = (menu.reviewsCount || 0) + 1;
-      const nextAvg = Number(
-        (((menu.rating * (menu.reviewsCount || 0)) + rating) / nextCount).toFixed(1)
-      );
-      return {
-        ...menu,
-        rating: nextAvg,
-        reviewsCount: nextCount,
-      };
-    });
-    syncLocalMenus(updatedMenus);
 
     if (isSupabaseConfigured && supabase) {
       await supabase
@@ -421,50 +459,17 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
           review_comment: comment?.trim() || null,
         })
         .eq('id', orderId);
-
-      for (const menu of updatedMenus) {
-        if (orderedMenuIds.has(menu.id)) {
-          await supabase
-            .from('menus')
-            .update({
-              rating: menu.rating,
-              reviews_count: menu.reviewsCount,
-            })
-            .eq('id', menu.id);
-        }
-      }
     }
   };
-
-  // Ringkasan Rating Kafe Real-Time (Gabungan ulasan menu + rating pesanan pelanggan)
-  const cafeRatingSummary = useMemo(() => {
-    const ratedOrders = orders.filter((o) => typeof o.rating === 'number' && o.rating > 0);
-    const menuTotalReviews = menus.reduce((acc, m) => acc + (m.reviewsCount || 0), 0);
-    const menuWeightedSum = menus.reduce((acc, m) => acc + m.rating * (m.reviewsCount || 0), 0);
-
-    const orderTotalReviews = ratedOrders.length;
-    const orderWeightedSum = ratedOrders.reduce((acc, o) => acc + (o.rating || 0), 0);
-
-    const totalReviews = menuTotalReviews + orderTotalReviews;
-    const avg =
-      totalReviews > 0
-        ? ((menuWeightedSum + orderWeightedSum) / totalReviews).toFixed(1)
-        : '4.9';
-
-    return {
-      averageRating: avg,
-      totalReviews,
-    };
-  }, [menus, orders]);
 
   const createMenu = async (data: Omit<MenuItem, 'id' | 'rating' | 'reviewsCount'>) => {
     const newMenu: MenuItem = {
       ...data,
       id: `m-${Date.now()}`,
-      rating: 4.9,
-      reviewsCount: 1,
+      rating: 0,
+      reviewsCount: 0,
     };
-    syncLocalMenus([...menus, newMenu]);
+    syncLocalMenus([...rawMenus, newMenu]);
 
     if (isSupabaseConfigured && supabase) {
       await supabase.from('menus').insert({
@@ -475,8 +480,8 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
         category: newMenu.category,
         image: newMenu.image,
         available: newMenu.available,
-        rating: newMenu.rating,
-        reviews_count: newMenu.reviewsCount,
+        rating: 0,
+        reviews_count: 0,
         prep_time: newMenu.prepTime,
         badge: newMenu.badge || null,
       });
@@ -484,7 +489,7 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateMenu = async (id: string, data: Partial<MenuItem>) => {
-    const updated = menus.map((m) => (m.id === id ? { ...m, ...data } : m));
+    const updated = rawMenus.map((m) => (m.id === id ? { ...m, ...data } : m));
     syncLocalMenus(updated);
 
     if (isSupabaseConfigured && supabase) {
@@ -503,7 +508,7 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteMenu = async (id: string) => {
-    const updated = menus.filter((m) => m.id !== id);
+    const updated = rawMenus.filter((m) => m.id !== id);
     syncLocalMenus(updated);
 
     if (isSupabaseConfigured && supabase) {
@@ -512,7 +517,7 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleMenuAvailability = async (menuId: string) => {
-    const target = menus.find((m) => m.id === menuId);
+    const target = rawMenus.find((m) => m.id === menuId);
     if (!target) return;
     await updateMenu(menuId, { available: !target.available });
   };
@@ -528,7 +533,8 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
         pos_title: newSettings.posTitle,
         tagline: newSettings.tagline,
         logo_url: newSettings.logoUrl || null,
-        hero_banner_url: newSettings.heroBanners.length > 0 ? JSON.stringify(newSettings.heroBanners) : null,
+        hero_banner_url:
+          newSettings.heroBanners.length > 0 ? JSON.stringify(newSettings.heroBanners) : null,
         wifi_password: newSettings.wifiPassword || 'kopisenja2026',
         table_count: newSettings.tableCount,
         admin_pin: newSettings.adminPin,

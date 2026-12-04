@@ -11,30 +11,13 @@ import {
   Star,
   Send,
   Sparkles,
-  X,
 } from 'lucide-react';
 
 const STEPS = [
-  {
-    key: 'pending',
-    label: 'Diterima',
-    icon: Clock,
-  },
-  {
-    key: 'preparing',
-    label: 'Dibuat',
-    icon: ChefHat,
-  },
-  {
-    key: 'ready',
-    label: 'Siap Antar',
-    icon: BellRing,
-  },
-  {
-    key: 'completed',
-    label: 'Selesai',
-    icon: CheckCircle2,
-  },
+  { key: 'pending', label: 'Diterima', icon: Clock },
+  { key: 'preparing', label: 'Dibuat', icon: ChefHat },
+  { key: 'ready', label: 'Siap Antar', icon: BellRing },
+  { key: 'completed', label: 'Selesai', icon: CheckCircle2 },
 ] as const;
 
 export default function OrderTracker({ order }: { order?: Order }) {
@@ -43,13 +26,38 @@ export default function OrderTracker({ order }: { order?: Order }) {
   const [hoverStars, setHoverStars] = useState<number>(0);
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [dismissedOrderIds, setDismissedOrderIds] = useState<string[]>([]);
+  const [justSubmittedId, setJustSubmittedId] = useState<string | null>(null);
+  const [dismissedIds, setDismissedIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const saved = localStorage.getItem('cafe_dismissed_ratings_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
-  if (!order || dismissedOrderIds.includes(order.id)) return null;
+  const hideOrderCard = (orderId: string) => {
+    setDismissedIds((prev) => {
+      if (prev.includes(orderId)) return prev;
+      const next = [...prev, orderId];
+      try {
+        localStorage.setItem('cafe_dismissed_ratings_v1', JSON.stringify(next));
+      } catch {
+        // Abaikan jika storage penuh
+      }
+      return next;
+    });
+  };
+
+  if (!order || dismissedIds.includes(order.id)) return null;
 
   const currentStepIdx = STEPS.findIndex((s) => s.key === order.status);
   const isCompleted = order.status === 'completed';
   const hasRated = typeof order.rating === 'number' && order.rating > 0;
+
+  // Sembunyikan otomatis jika pesanan sudah selesai & sudah pernah diberi rating
+  if (isCompleted && hasRated && justSubmittedId !== order.id) return null;
 
   const statusMeta = {
     pending: {
@@ -82,9 +90,7 @@ export default function OrderTracker({ order }: { order?: Order }) {
       accentBar: 'bg-emerald-600',
       progressWidth: '100%',
       title: 'Selamat Menikmati Sajianmu!',
-      desc: hasRated
-        ? 'Terima kasih atas penilaian dan ulasanmu!'
-        : 'Pesanan telah tiba. Yuk beri rating untuk pelayanan & sajian kami!',
+      desc: 'Pesanan telah tiba. Yuk beri rating untuk pelayanan & sajian kami!',
     },
   }[order.status];
 
@@ -94,47 +100,57 @@ export default function OrderTracker({ order }: { order?: Order }) {
     setIsSubmitting(true);
     await rateOrder(order.id, selectedStars, comment);
     setIsSubmitting(false);
+    setJustSubmittedId(order.id);
+
+    // Tampilkan konfirmasi "Terima kasih" 1.4 detik lalu otomatis hilangkan kartu
+    setTimeout(() => {
+      hideOrderCard(order.id);
+      setJustSubmittedId(null);
+    }, 1400);
   };
 
-  const handleDismiss = () => {
-    setDismissedOrderIds((prev) => [...prev, order.id]);
-  };
+  // Tampilan Ucapan Terima Kasih Singkat Sebelum Hilang Otomatis
+  if (justSubmittedId === order.id) {
+    return (
+      <div className="bg-emerald-600 text-white rounded-3xl p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 transition-all">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <p className="font-extrabold text-sm sm:text-base">
+              Terima kasih atas ulasanmu!
+            </p>
+            <p className="text-xs text-emerald-100">
+              Rating {selectedStars} bintang berhasil disimpan untuk menu pesananmu.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4">
       {/* Header Status & Nomor Order */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${statusMeta.badgeStyle}`}
-            >
-              {!isCompleted && (
-                <span className="w-1.5 h-1.5 rounded-full bg-current animate-ping" />
-              )}
-              {statusMeta.badge}
-            </span>
-            <span className="text-xs font-mono font-bold text-slate-500">
-              {order.id} • {order.createdAt}
-            </span>
-          </div>
-          <h3 className="font-extrabold text-base sm:text-lg text-slate-900">
-            {statusMeta.title}
-          </h3>
-          <p className="text-xs text-slate-500">{statusMeta.desc}</p>
-        </div>
-
-        {/* Tombol Tutup muncul setelah pesanan selesai & sudah dirating */}
-        {isCompleted && hasRated && (
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Tutup status pesanan"
-            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 transition cursor-pointer"
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${statusMeta.badgeStyle}`}
           >
-            <X className="w-4 h-4" />
-          </button>
-        )}
+            {!isCompleted && (
+              <span className="w-1.5 h-1.5 rounded-full bg-current animate-ping" />
+            )}
+            {statusMeta.badge}
+          </span>
+          <span className="text-xs font-mono font-bold text-slate-500">
+            {order.id} • {order.createdAt}
+          </span>
+        </div>
+        <h3 className="font-extrabold text-base sm:text-lg text-slate-900">
+          {statusMeta.title}
+        </h3>
+        <p className="text-xs text-slate-500">{statusMeta.desc}</p>
       </div>
 
       {/* Live 4-Step Visual Tracking Bar */}
@@ -207,7 +223,6 @@ export default function OrderTracker({ order }: { order?: Order }) {
             </span>
           </div>
 
-          {/* 5 Tombol Bintang Interaktif */}
           <div className="flex items-center justify-center gap-2 py-1">
             {[1, 2, 3, 4, 5].map((starVal) => {
               const active = starVal <= (hoverStars || selectedStars);
@@ -250,34 +265,6 @@ export default function OrderTracker({ order }: { order?: Order }) {
             </button>
           </div>
         </form>
-      )}
-
-      {/* Tampilan Ringkasan Rating Setelah Dikirim */}
-      {isCompleted && hasRated && (
-        <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-0.5">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  className={`w-3.5 h-3.5 ${
-                    s <= (order.rating || 0)
-                      ? 'fill-amber-400 text-amber-400'
-                      : 'text-slate-300'
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-xs font-extrabold text-emerald-900">
-              Ulasanmu terkirim!
-            </span>
-          </div>
-          {order.reviewComment && (
-            <span className="text-[11px] text-emerald-800 italic truncate max-w-[160px]">
-              &ldquo;{order.reviewComment}&rdquo;
-            </span>
-          )}
-        </div>
       )}
     </div>
   );
