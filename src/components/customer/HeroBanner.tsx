@@ -11,7 +11,7 @@ const DEFAULT_HERO_SLIDES = [
 ];
 
 export default function HeroBanner() {
-  const { settings } = useCafe();
+  const { settings, cafeRatingSummary } = useCafe();
   const slides =
     settings.heroBanners && settings.heroBanners.length > 0
       ? settings.heroBanners
@@ -67,18 +67,21 @@ export default function HeroBanner() {
             Nikmati Kopi Pilihan & Sajian Hangat Langsung ke Mejamu
           </h2>
           <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-            Pesan mudah tanpa antre. Pilih varian, atur takaran gula, dan tulis catatan khusus untuk barista kami.
+            Pesan mudah tanpa antre. Pilih varian, atur takaran gula, dan tulis catatan khusus
+            untuk barista kami.
           </p>
         </div>
 
-        {/* Kartu Info Wi-Fi & Rating Putih Glassmorphism + Ikon Warna-Warni */}
+        {/* Kartu Info Wi-Fi & Rating Real-Time */}
         <div className="flex sm:flex-col gap-2.5 shrink-0">
           <div className="flex-1 bg-white/95 backdrop-blur-md border border-white/40 rounded-2xl p-3 flex items-center gap-3 shadow-xs">
             <div className="p-2.5 rounded-xl bg-sky-100 text-sky-600">
               <Wifi className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium">Free High-Speed WiFi</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium">
+                Free High-Speed WiFi
+              </p>
               <p className="text-xs font-bold text-slate-800">
                 {settings.wifiPassword || 'kopisenja2026'}
               </p>
@@ -90,9 +93,15 @@ export default function HeroBanner() {
               <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-400 text-amber-400" />
             </div>
             <div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium">Rating Pelanggan</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium">
+                Rating Pelanggan
+              </p>
               <p className="text-xs font-bold text-slate-800 flex items-center gap-1">
-                4.9 / 5.0 <Sparkles className="w-3 h-3 text-violet-500" />
+                {cafeRatingSummary.averageRating} / 5.0{' '}
+                <span className="text-[10px] font-medium text-slate-400">
+                  ({cafeRatingSummary.totalReviews.toLocaleString('id-ID')})
+                </span>
+                <Sparkles className="w-3 h-3 text-violet-500" />
               </p>
             </div>
           </div>
@@ -128,9 +137,7 @@ export default function HeroBanner() {
                 onClick={() => setCurrentIndex(idx)}
                 aria-label={`Pilih Slide ${idx + 1}`}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  idx === activeIndex
-                    ? 'w-6 bg-white'
-                    : 'w-1.5 bg-white/50 hover:bg-white/80'
+                  idx === activeIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/80'
                 }`}
               />
             ))}

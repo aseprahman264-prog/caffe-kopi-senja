@@ -36,4 +36,6 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: 'QRIS' | 'Kasir';
   createdAt: string;
+  rating?: number;
+  reviewComment?: string;
 }

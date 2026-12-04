@@ -71,10 +71,13 @@ export default function CustomerPage() {
   });
 
   const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
-  const totalCartPrice = cart.reduce((sum, item) => sum + (item.menu.price + item.addonPrice) * item.qty, 0);
-  const latestActiveOrder = orders.find(
-    (o) => o.status !== 'completed' && o.tableNumber === customer.tableNumber
+  const totalCartPrice = cart.reduce(
+    (sum, item) => sum + (item.menu.price + item.addonPrice) * item.qty,
+    0
   );
+
+  // Ambil pesanan terbaru dari meja pelanggan (termasuk yang baru selesai agar form rating muncul)
+  const latestActiveOrder = orders.find((o) => o.tableNumber === customer.tableNumber);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">

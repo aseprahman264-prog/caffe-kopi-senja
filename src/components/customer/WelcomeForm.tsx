@@ -28,7 +28,7 @@ interface WelcomeFormProps {
 }
 
 export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
-  const { saveCustomerSession, settings, orders } = useCafe();
+  const { saveCustomerSession, settings, orders, cafeRatingSummary } = useCafe();
   const [name, setName] = useState('');
   const [manualTable, setManualTable] = useState('');
   const [activeTrackStep, setActiveTrackStep] = useState(0);
@@ -62,7 +62,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
       }
     });
 
-    const manualOccupied = (settings as unknown as { occupiedTables?: string[] }).occupiedTables || [];
+    const manualOccupied =
+      (settings as unknown as { occupiedTables?: string[] }).occupiedTables || [];
     manualOccupied.forEach((t) => {
       const key = t.padStart(2, '0');
       if (!map[key]) {
@@ -77,7 +78,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   }, [orders, settings]);
 
   const formattedSelectedTable = activeTable ? activeTable.trim().padStart(2, '0') : '';
-  const selectedTableOccupant = formattedSelectedTable ? occupiedMap[formattedSelectedTable] : undefined;
+  const selectedTableOccupant = formattedSelectedTable
+    ? occupiedMap[formattedSelectedTable]
+    : undefined;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,7 +129,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     },
   ];
 
-  // Lebar garis progres berjalan sesuai step aktif (15% -> 50% -> 100%)
+  // Lebar garis progres berjalan sesuai step aktif (15% -> 55% -> 100%)
   const progressWidth = activeTrackStep === 0 ? '15%' : activeTrackStep === 1 ? '55%' : '100%';
   const progressColor =
     activeTrackStep === 0
@@ -210,7 +213,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
               </p>
             </div>
 
-            {/* 3 Kartu Info Singkat (Desktop / Tablet) */}
+            {/* 3 Kartu Info Singkat Real-Time (Desktop / Tablet) */}
             <div className="hidden sm:grid grid-cols-3 gap-3 pt-1">
               <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 text-left space-y-2 shadow-2xs">
                 <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
@@ -230,7 +233,10 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400 font-medium">Rating Pelanggan</p>
-                  <p className="text-xs font-extrabold text-slate-800">4.9 / 5.0 (1.2k)</p>
+                  <p className="text-xs font-extrabold text-slate-800">
+                    {cafeRatingSummary.averageRating} / 5.0 (
+                    {cafeRatingSummary.totalReviews.toLocaleString('id-ID')})
+                  </p>
                 </div>
               </div>
 
@@ -249,7 +255,10 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
               <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5" />
               </div>
-              <span>Keranjang & data mejamu otomatis tersimpan di perangkat ini meskipun halaman di-refresh.</span>
+              <span>
+                Keranjang & data mejamu otomatis tersimpan di perangkat ini meskipun halaman
+                di-refresh.
+              </span>
             </div>
           </div>
 
@@ -258,7 +267,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
             <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-sm w-full space-y-4 sm:space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                 <div>
-                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">Registrasi Meja</h2>
+                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                    Registrasi Meja
+                  </h2>
                   <p className="text-xs text-slate-400">
                     {isLockedByQr
                       ? 'Nomor meja terkunci otomatis sesuai QR meja'
@@ -278,7 +289,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                       Meja #{formattedSelectedTable} Sedang Terisi
                     </p>
                     <p className="text-amber-800 mt-0.5">
-                      Meja ini sedang aktif digunakan ({selectedTableOccupant.customerName}). Jika kamu duduk bersama di meja ini, silakan lanjutkan pesan atau pilih nomor meja kosong lainnya.
+                      Meja ini sedang aktif digunakan ({selectedTableOccupant.customerName}).
+                      Jika kamu duduk bersama di meja ini, silakan lanjutkan pesan atau pilih nomor
+                      meja kosong lainnya.
                     </p>
                   </div>
                 </div>
@@ -306,7 +319,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                         <QrCode className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-[11px] font-bold text-emerald-700">Terdeteksi dari QR Meja</p>
+                        <p className="text-[11px] font-bold text-emerald-700">
+                          Terdeteksi dari QR Meja
+                        </p>
                         <p className="text-sm font-extrabold text-slate-900">
                           Meja #{initialTable}
                         </p>
@@ -320,7 +335,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   <div>
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <Hash className="w-3.5 h-3.5 text-sky-600" /> Nomor Meja (1 – {totalTables})
+                        <Hash className="w-3.5 h-3.5 text-sky-600" /> Nomor Meja (1 –{' '}
+                        {totalTables})
                       </label>
                       <div className="flex items-center gap-2 text-[10px] font-bold">
                         <span className="inline-flex items-center gap-1 text-emerald-700">
@@ -346,7 +362,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                     <div className="mt-2.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                       <div className="grid grid-rows-2 grid-flow-col gap-2 w-max py-0.5">
                         {allTables.map((num) => {
-                          const isSelected = manualTable.padStart(2, '0') === num && manualTable !== '';
+                          const isSelected =
+                            manualTable.padStart(2, '0') === num && manualTable !== '';
                           const isOccupied = Boolean(occupiedMap[num]);
 
                           return (
@@ -403,7 +420,10 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
               <div className="sm:hidden pt-3 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500">
                 <Wifi className="w-3.5 h-3.5 text-sky-500" />
                 <span>
-                  WiFi: <strong className="text-slate-700">{settings.wifiPassword || 'Free Guest WiFi'}</strong>
+                  WiFi:{' '}
+                  <strong className="text-slate-700">
+                    {settings.wifiPassword || 'Free Guest WiFi'}
+                  </strong>
                 </span>
               </div>
             </div>
@@ -414,7 +434,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 <div className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
                   <QrCode className="w-3.5 h-3.5" />
                 </div>
-                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">QRIS & Tunai</p>
+                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">
+                  QRIS & Tunai
+                </p>
                 <p className="text-[9px] text-slate-400">Bayar Praktis</p>
               </div>
 
@@ -422,16 +444,22 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                   <BellRing className="w-3.5 h-3.5" />
                 </div>
-                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">Antar ke Meja</p>
+                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">
+                  Antar ke Meja
+                </p>
                 <p className="text-[9px] text-slate-400">Tanpa Antre</p>
               </div>
 
               <div className="bg-white border border-slate-200/80 rounded-2xl p-2.5 text-center space-y-1 shadow-2xs">
-                <div className="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-                  <Clock className="w-3.5 h-3.5" />
+                <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 </div>
-                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">08.00–23.00</p>
-                <p className="text-[9px] text-slate-400">Buka Setiap Hari</p>
+                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">
+                  {cafeRatingSummary.averageRating} / 5.0
+                </p>
+                <p className="text-[9px] text-slate-400">
+                  {cafeRatingSummary.totalReviews.toLocaleString('id-ID')} Ulasan
+                </p>
               </div>
             </div>
 
@@ -447,7 +475,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
               {/* Horizontal Animated Tracking Bar + 3 Node Ikon */}
               <div className="relative pt-1.5">
-                {/* Track Dasar + Garis Progres Berjalan Mulus */}
                 <div
                   aria-hidden="true"
                   className="absolute top-6.5 left-11 right-11 h-1 bg-slate-100 rounded-full overflow-hidden"
@@ -518,7 +545,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
         </div>
       </main>
 
-      {/* Footer Info Aplikasi & Copyright Dinamis (Selalu Rapat di Bawah Layar) */}
+      {/* Footer Info Aplikasi & Copyright Dinamis */}
       <footer className="mt-auto py-3.5 px-4 text-center space-y-1 border-t border-slate-200/70 bg-white shrink-0">
         <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-600">
           <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
@@ -528,7 +555,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
         </div>
         <p className="text-[10px] text-slate-400 font-medium">
           &copy; {currentYear} {settings.cafeName}. Powered by{' '}
-          <span className="font-bold text-emerald-700">{settings.posTitle}</span> — Digital Self-Order System
+          <span className="font-bold text-emerald-700">{settings.posTitle}</span> — Digital
+          Self-Order System
         </p>
       </footer>
     </div>

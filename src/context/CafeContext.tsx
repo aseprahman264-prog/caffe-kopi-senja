@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { MenuItem, CartItem, Order, OrderStatus } from '@/types/cafe';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
@@ -137,12 +137,17 @@ interface CafeContextType {
   settings: CafeSettings;
   isHydrated: boolean;
   isCloudConnected: boolean;
+  cafeRatingSummary: {
+    averageRating: string;
+    totalReviews: number;
+  };
   saveCustomerSession: (session: CustomerSession) => void;
   clearCustomerSession: () => void;
   addToCart: (item: Omit<CartItem, 'cartId'>) => void;
   removeFromCart: (cartId: string) => void;
   placeOrder: (paymentMethod: 'QRIS' | 'Kasir') => Promise<Order | null>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  rateOrder: (orderId: string, rating: number, comment?: string) => Promise<void>;
   createMenu: (data: Omit<MenuItem, 'id' | 'rating' | 'reviewsCount'>) => Promise<void>;
   updateMenu: (id: string, data: Partial<MenuItem>) => Promise<void>;
   deleteMenu: (id: string) => Promise<void>;
@@ -160,7 +165,6 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<CafeSettings>(DEFAULT_SETTINGS);
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Sinkronkan Judul Tab Browser & Favicon secara otomatis dengan Pengaturan White-Label
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.title = `${settings.cafeName} | Self-Order & POS`;
@@ -213,6 +217,8 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
           status: row.status,
           paymentMethod: row.payment_method,
           createdAt: row.created_at_label,
+          rating: row.rating ?? undefined,
+          reviewComment: row.review_comment ?? undefined,
         }))
       );
     }
@@ -381,6 +387,76 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Simpan rating & ulasan pelanggan + perbarui rata-rata rating menu yang dipesan
+  const rateOrder = async (orderId: string, rating: number, comment?: string) => {
+    const targetOrder = orders.find((o) => o.id === orderId);
+    if (!targetOrder) return;
+
+    const updatedOrders = orders.map((o) =>
+      o.id === orderId ? { ...o, rating, reviewComment: comment?.trim() || undefined } : o
+    );
+    syncLocalOrders(updatedOrders);
+
+    // Hitung ulang rating menu yang dibeli pada pesanan tersebut
+    const orderedMenuIds = new Set(targetOrder.items.map((item) => item.menu.id));
+    const updatedMenus = menus.map((menu) => {
+      if (!orderedMenuIds.has(menu.id)) return menu;
+      const nextCount = (menu.reviewsCount || 0) + 1;
+      const nextAvg = Number(
+        (((menu.rating * (menu.reviewsCount || 0)) + rating) / nextCount).toFixed(1)
+      );
+      return {
+        ...menu,
+        rating: nextAvg,
+        reviewsCount: nextCount,
+      };
+    });
+    syncLocalMenus(updatedMenus);
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase
+        .from('orders')
+        .update({
+          rating,
+          review_comment: comment?.trim() || null,
+        })
+        .eq('id', orderId);
+
+      for (const menu of updatedMenus) {
+        if (orderedMenuIds.has(menu.id)) {
+          await supabase
+            .from('menus')
+            .update({
+              rating: menu.rating,
+              reviews_count: menu.reviewsCount,
+            })
+            .eq('id', menu.id);
+        }
+      }
+    }
+  };
+
+  // Ringkasan Rating Kafe Real-Time (Gabungan ulasan menu + rating pesanan pelanggan)
+  const cafeRatingSummary = useMemo(() => {
+    const ratedOrders = orders.filter((o) => typeof o.rating === 'number' && o.rating > 0);
+    const menuTotalReviews = menus.reduce((acc, m) => acc + (m.reviewsCount || 0), 0);
+    const menuWeightedSum = menus.reduce((acc, m) => acc + m.rating * (m.reviewsCount || 0), 0);
+
+    const orderTotalReviews = ratedOrders.length;
+    const orderWeightedSum = ratedOrders.reduce((acc, o) => acc + (o.rating || 0), 0);
+
+    const totalReviews = menuTotalReviews + orderTotalReviews;
+    const avg =
+      totalReviews > 0
+        ? ((menuWeightedSum + orderWeightedSum) / totalReviews).toFixed(1)
+        : '4.9';
+
+    return {
+      averageRating: avg,
+      totalReviews,
+    };
+  }, [menus, orders]);
+
   const createMenu = async (data: Omit<MenuItem, 'id' | 'rating' | 'reviewsCount'>) => {
     const newMenu: MenuItem = {
       ...data,
@@ -471,12 +547,14 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
         settings,
         isHydrated,
         isCloudConnected: isSupabaseConfigured,
+        cafeRatingSummary,
         saveCustomerSession,
         clearCustomerSession,
         addToCart,
         removeFromCart,
         placeOrder,
         updateOrderStatus,
+        rateOrder,
         createMenu,
         updateMenu,
         deleteMenu,
