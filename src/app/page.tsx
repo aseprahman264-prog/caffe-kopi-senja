@@ -1,69 +1,122 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useCafe } from '@/context/CafeContext';
+import { Category } from '@/types/cafe';
+import WelcomeForm from '@/components/customer/WelcomeForm';
+import Navbar from '@/components/customer/Navbar';
+import HeroBanner from '@/components/customer/HeroBanner';
+import OrderTracker from '@/components/customer/OrderTracker';
+import CategoryTabs from '@/components/customer/CategoryTabs';
+import MenuCard from '@/components/customer/MenuCard';
+import Footer from '@/components/customer/Footer';
+import { ShoppingBag, Search } from 'lucide-react';
+
+export default function CustomerPage() {
+  const { menus, cart, orders, customer, saveCustomerSession, isHydrated } = useCafe();
+  const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Jika dibuka dari tombol Preview Halaman Utama di panel admin (/?preview=admin),
+  // langsung masuk mode preview tanpa harus mengisi form registrasi meja terlebih dahulu
+  useEffect(() => {
+    if (!isHydrated) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('preview') === 'admin' && !customer) {
+      saveCustomerSession({
+        name: 'Mode Preview Admin',
+        tableNumber: '00',
+      });
+    }
+  }, [isHydrated, customer, saveCustomerSession]);
+
+  // Tunggu localStorage/Supabase selesai dibaca agar tidak berkedip
+  if (!isHydrated) {
+    return <div className="min-h-screen bg-slate-50" />;
+  }
+
+  // Jika pelanggan biasa belum mengisi form meja & nama, tampilkan WelcomeForm dulu
+  if (!customer) {
+    return <WelcomeForm />;
+  }
+
+  const filteredMenus = menus.filter((m) => {
+    const matchCategory = selectedCategory === 'All' || m.category === selectedCategory;
+    const matchSearch =
+      m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      m.description.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchCategory && matchSearch;
+  });
+
+  const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+  const totalCartPrice = cart.reduce((sum, item) => sum + (item.menu.price + item.addonPrice) * item.qty, 0);
+  const latestActiveOrder = orders.find(
+    (o) => o.status !== 'completed' && o.tableNumber === customer.tableNumber
+  );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+    <div className="min-h-screen flex flex-col bg-slate-50/70">
+      <Navbar />
+
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-4 pt-4 sm:pt-5 space-y-5">
+        <HeroBanner />
+
+        <OrderTracker order={latestActiveOrder} />
+
+        {/* Bar Pencarian + Filter Kategori */}
+        <div className="space-y-4">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari kopi, matcha, croissant, atau makanan..."
+              className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-2xl bg-white border border-slate-200/80 text-xs sm:text-sm focus:outline-none focus:border-emerald-500 shadow-2xs"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          <CategoryTabs selected={selectedCategory} onSelect={setSelectedCategory} />
+        </div>
+
+        {/* Grid Daftar Menu */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          {filteredMenus.map((item) => (
+            <MenuCard key={item.id} item={item} />
+          ))}
         </div>
       </main>
+
+      <Footer />
+
+      {/* Floating Cart Bar menuju halaman /cart */}
+      {cart.length > 0 && (
+        <div className="fixed bottom-4 inset-x-3.5 sm:inset-x-4 max-w-lg mx-auto z-40">
+          <Link
+            href="/cart"
+            className="w-full bg-white text-slate-900 p-3.5 rounded-2xl shadow-xl border border-slate-200 flex items-center justify-between hover:bg-slate-50 active:scale-95 transition"
+          >
+            <div className="flex items-center gap-3">
+              <div className="relative bg-emerald-100 p-2.5 rounded-xl">
+                <ShoppingBag className="w-5 h-5 text-emerald-600" />
+                <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center">
+                  {totalQty}
+                </span>
+              </div>
+              <div className="text-left">
+                <p className="text-[11px] text-slate-400 font-medium">Total Sementara</p>
+                <p className="font-extrabold text-sm sm:text-base text-slate-900">
+                  Rp {totalCartPrice.toLocaleString('id-ID')}
+                </p>
+              </div>
+            </div>
+            <span className="font-bold text-xs sm:text-sm bg-emerald-600 text-white px-4 py-2.5 rounded-xl">
+              Lihat Keranjang &rarr;
+            </span>
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
