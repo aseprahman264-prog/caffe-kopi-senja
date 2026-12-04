@@ -16,14 +16,21 @@ import {
   UtensilsCrossed,
   Award,
   Armchair,
+  QrCode,
 } from 'lucide-react';
 
-export default function WelcomeForm() {
+interface WelcomeFormProps {
+  initialTable?: string;
+}
+
+export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   const { saveCustomerSession, settings } = useCafe();
   const [name, setName] = useState('');
-  const [tableNumber, setTableNumber] = useState('');
+  const [manualTable, setManualTable] = useState('');
 
-  // Buat pilihan cepat nomor meja sesuai jumlah meja di Pengaturan (maksimal 8 tombol cepat agar rapi)
+  const isLockedByQr = Boolean(initialTable);
+  const activeTable = isLockedByQr ? initialTable : manualTable;
+
   const maxQuickTables = Math.min(8, Math.max(1, settings.tableCount || 8));
   const quickTables = Array.from({ length: maxQuickTables }, (_, i) =>
     String(i + 1).padStart(2, '0')
@@ -31,10 +38,10 @@ export default function WelcomeForm() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !tableNumber.trim()) return;
+    if (!name.trim() || !activeTable.trim()) return;
     saveCustomerSession({
       name: name.trim(),
-      tableNumber: tableNumber.trim().padStart(2, '0'),
+      tableNumber: activeTable.trim().padStart(2, '0'),
     });
   };
 
@@ -91,7 +98,9 @@ export default function WelcomeForm() {
                 <span className="text-emerald-600">{settings.cafeName}</span>
               </h1>
               <p className="text-xs sm:text-base text-slate-500 leading-relaxed max-w-md mx-auto lg:mx-0">
-                Isi nama dan nomor mejamu di samping untuk menikmati racikan kopi pilihan, minuman segar, serta hidangan hangat langsung ke mejamu.
+                {isLockedByQr
+                  ? `Nomor Meja #${initialTable} terdeteksi otomatis dari QR Code. Cukup masukkan namamu untuk mulai memesan.`
+                  : 'Isi nama dan nomor mejamu di samping untuk menikmati racikan kopi pilihan, minuman segar, serta hidangan hangat langsung ke mejamu.'}
               </p>
             </div>
 
@@ -103,7 +112,9 @@ export default function WelcomeForm() {
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400 font-medium">High-Speed WiFi</p>
-                  <p className="text-xs font-extrabold text-slate-800">Free Guest WiFi</p>
+                  <p className="text-xs font-extrabold text-slate-800">
+                    {settings.wifiPassword || 'Free Guest WiFi'}
+                  </p>
                 </div>
               </div>
 
@@ -142,7 +153,11 @@ export default function WelcomeForm() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900">Registrasi Meja</h2>
-                  <p className="text-xs text-slate-400">Lengkapi data di bawah sebelum memilih menu</p>
+                  <p className="text-xs text-slate-400">
+                    {isLockedByQr
+                      ? 'Nomor meja terkunci otomatis sesuai QR meja'
+                      : 'Lengkapi data di bawah sebelum memilih menu'}
+                  </p>
                 </div>
                 <div className="w-10 h-10 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
                   <UtensilsCrossed className="w-5 h-5" />
@@ -165,54 +180,73 @@ export default function WelcomeForm() {
                   />
                 </div>
 
-                {/* Input & Pilihan Cepat Nomor Meja dengan Ikon Armchair */}
-                <div>
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <Hash className="w-3.5 h-3.5 text-sky-600" /> Nomor Meja (1 – {settings.tableCount})
-                    </label>
-                    {tableNumber && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                        <MapPin className="w-3 h-3 text-rose-500" />
-                        Meja #{tableNumber.padStart(2, '0')}
-                      </span>
-                    )}
+                {/* Nomor Meja: Terkunci Otomatis jika Scan QR, atau Input Manual */}
+                {isLockedByQr ? (
+                  <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-3.5 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                        <QrCode className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <p className="text-[11px] font-bold text-emerald-700">Terdeteksi dari QR Meja</p>
+                        <p className="text-sm font-extrabold text-slate-900">
+                          Meja #{initialTable}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200">
+                      Otomatis
+                    </span>
                   </div>
+                ) : (
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <Hash className="w-3.5 h-3.5 text-sky-600" /> Nomor Meja (1 – {settings.tableCount})
+                      </label>
+                      {manualTable && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                          <MapPin className="w-3 h-3 text-rose-500" />
+                          Meja #{manualTable.padStart(2, '0')}
+                        </span>
+                      )}
+                    </div>
 
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ketik nomor meja atau pilih di bawah"
-                    value={tableNumber}
-                    onChange={(e) => setTableNumber(e.target.value)}
-                    className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white transition"
-                  />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ketik nomor meja atau pilih di bawah"
+                      value={manualTable}
+                      onChange={(e) => setManualTable(e.target.value)}
+                      className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white transition"
+                    />
 
-                  <div className="grid grid-cols-4 gap-2 mt-2.5">
-                    {quickTables.map((num) => {
-                      const isSelected = tableNumber === num;
-                      return (
-                        <button
-                          type="button"
-                          key={num}
-                          onClick={() => setTableNumber(num)}
-                          className={`py-2 px-1.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1 transition active:scale-95 ${
-                            isSelected
-                              ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
-                              : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
-                          }`}
-                        >
-                          <Armchair
-                            className={`w-3.5 h-3.5 shrink-0 ${
-                              isSelected ? 'text-white' : 'text-amber-500'
+                    <div className="grid grid-cols-4 gap-2 mt-2.5">
+                      {quickTables.map((num) => {
+                        const isSelected = manualTable === num;
+                        return (
+                          <button
+                            type="button"
+                            key={num}
+                            onClick={() => setManualTable(num)}
+                            className={`py-2 px-1.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1 transition active:scale-95 ${
+                              isSelected
+                                ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
                             }`}
-                          />
-                          <span>Meja {num}</span>
-                        </button>
-                      );
-                    })}
+                          >
+                            <Armchair
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                isSelected ? 'text-white' : 'text-amber-500'
+                              }`}
+                            />
+                            <span>Meja {num}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <button
                   type="submit"
@@ -226,7 +260,9 @@ export default function WelcomeForm() {
               {/* Info WiFi ringkas khusus layar HP */}
               <div className="sm:hidden pt-3 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500">
                 <Wifi className="w-3.5 h-3.5 text-sky-500" />
-                <span>Tersedia <strong className="text-slate-700">Free Guest WiFi</strong></span>
+                <span>
+                  WiFi: <strong className="text-slate-700">{settings.wifiPassword || 'Free Guest WiFi'}</strong>
+                </span>
               </div>
             </div>
           </div>

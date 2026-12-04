@@ -17,28 +17,49 @@ export default function CustomerPage() {
   const { menus, cart, orders, customer, saveCustomerSession, isHydrated } = useCafe();
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [scannedTable, setScannedTable] = useState<string>('');
 
-  // Jika dibuka dari tombol Preview Halaman Utama di panel admin (/?preview=admin),
-  // langsung masuk mode preview tanpa harus mengisi form registrasi meja terlebih dahulu
   useEffect(() => {
     if (!isHydrated) return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('preview') === 'admin' && !customer) {
-      saveCustomerSession({
-        name: 'Mode Preview Admin',
-        tableNumber: '00',
-      });
-    }
+
+    const handleUrlParams = async () => {
+      await Promise.resolve();
+      const params = new URLSearchParams(window.location.search);
+
+      // 1. Mode Preview Admin (/?preview=admin)
+      if (params.get('preview') === 'admin' && !customer) {
+        saveCustomerSession({
+          name: 'Mode Preview Admin',
+          tableNumber: '00',
+        });
+        return;
+      }
+
+      // 2. Scan QR Code Meja (/?table=05)
+      const tableParam = params.get('table');
+      if (tableParam) {
+        const formatted = tableParam.trim().padStart(2, '0');
+        setScannedTable(formatted);
+
+        // Jika pelanggan sudah pernah isi nama sebelumnya, langsung update nomor mejanya
+        if (customer && customer.tableNumber !== formatted) {
+          saveCustomerSession({
+            name: customer.name,
+            tableNumber: formatted,
+          });
+        }
+      }
+    };
+
+    handleUrlParams();
   }, [isHydrated, customer, saveCustomerSession]);
 
-  // Tunggu localStorage/Supabase selesai dibaca agar tidak berkedip
   if (!isHydrated) {
     return <div className="min-h-screen bg-slate-50" />;
   }
 
-  // Jika pelanggan biasa belum mengisi form meja & nama, tampilkan WelcomeForm dulu
   if (!customer) {
-    return <WelcomeForm />;
+    return <WelcomeForm initialTable={scannedTable} />;
   }
 
   const filteredMenus = menus.filter((m) => {
