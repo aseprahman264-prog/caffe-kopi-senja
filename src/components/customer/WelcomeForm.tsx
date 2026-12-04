@@ -19,6 +19,8 @@ import {
   QrCode,
   AlertTriangle,
   BellRing,
+  UserCheck,
+  Utensils,
 } from 'lucide-react';
 
 interface WelcomeFormProps {
@@ -379,26 +381,68 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
               </div>
             </div>
 
-            {/* Panduan Singkat 3 Langkah (Mengisi Ruang Bawah di HP dengan Proporsional) */}
-            <div className="sm:hidden bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-2xs space-y-2">
+            {/* Tracking Stepper Alur Pemesanan Berikon (Khusus HP) */}
+            <div className="sm:hidden bg-white border border-slate-200/80 rounded-3xl p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-slate-800">Cara Pesan Mudah</span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  3 Langkah
+                <span className="text-[11px] font-extrabold text-slate-800">Alur Pemesanan</span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Cepat & Praktis
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-500">
-                <div className="bg-slate-50 rounded-xl p-2">
-                  <span className="font-extrabold text-emerald-600 block">1. Isi Nama</span>
-                  <span>Sesuai meja</span>
+
+              {/* Horizontal Tracking Bar + 3 Node Ikon */}
+              <div className="relative pt-1">
+                {/* Garis Penghubung Horizontal */}
+                <div
+                  aria-hidden="true"
+                  className="absolute top-6 left-10 right-10 h-0.5 bg-slate-200 rounded-full"
+                >
+                  <div className="w-1/3 h-full bg-emerald-500 rounded-full" />
                 </div>
-                <div className="bg-slate-50 rounded-xl p-2">
-                  <span className="font-extrabold text-sky-600 block">2. Pilih Menu</span>
-                  <span>& bayar order</span>
-                </div>
-                <div className="bg-slate-50 rounded-xl p-2">
-                  <span className="font-extrabold text-amber-600 block">3. Duduk Santai</span>
-                  <span>Diantar kru</span>
+
+                <div className="relative grid grid-cols-3 gap-2 text-center">
+                  {/* Step 1: Aktif Saat Ini */}
+                  <div className="flex flex-col items-center space-y-1.5">
+                    <div className="relative w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-xs ring-4 ring-emerald-50">
+                      <UserCheck className="w-4 h-4" />
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] font-extrabold flex items-center justify-center">
+                        1
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-extrabold text-slate-900 leading-tight">Isi Data</p>
+                      <p className="text-[9px] text-emerald-600 font-bold">Nama & meja</p>
+                    </div>
+                  </div>
+
+                  {/* Step 2 */}
+                  <div className="flex flex-col items-center space-y-1.5">
+                    <div className="relative w-10 h-10 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center">
+                      <Utensils className="w-4 h-4" />
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-sky-600 text-white text-[9px] font-extrabold flex items-center justify-center">
+                        2
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-extrabold text-slate-800 leading-tight">Pilih Menu</p>
+                      <p className="text-[9px] text-slate-400">& bayar order</p>
+                    </div>
+                  </div>
+
+                  {/* Step 3 */}
+                  <div className="flex flex-col items-center space-y-1.5">
+                    <div className="relative w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+                      <Coffee className="w-4 h-4" />
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center">
+                        3
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-extrabold text-slate-800 leading-tight">Pesanan Tiba</p>
+                      <p className="text-[9px] text-slate-400">Diantar ke meja</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
