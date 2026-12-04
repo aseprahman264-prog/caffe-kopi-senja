@@ -16,6 +16,7 @@ import {
   Store,
   Sparkles,
   Loader2,
+  QrCode,
 } from 'lucide-react';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -69,6 +70,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       badgeType: 'alert' as const,
     },
     {
+      href: '/admin/tables',
+      label: 'QR & Status Meja',
+      shortLabel: 'Meja QR',
+      icon: QrCode,
+      iconBg: 'bg-teal-100 text-teal-600',
+      activeRing: 'bg-teal-50 text-teal-900 border-teal-200',
+      badge: null,
+      badgeType: 'neutral' as const,
+    },
+    {
       href: '/admin/menus',
       label: 'Stok Menu',
       shortLabel: 'Menu',
@@ -103,6 +114,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pageTitleMap: Record<string, string> = {
     '/admin': 'Dashboard Utama Kasir',
     '/admin/orders': 'Antrean Pesanan Meja',
+    '/admin/tables': 'Monitor Meja & QR Code',
     '/admin/menus': 'Manajemen Ketersediaan Menu',
     '/admin/reports': 'Laporan Penjualan & Rekap Shift',
     '/admin/settings': 'Pengaturan Identitas & Branding Aplikasi',
@@ -110,7 +122,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <>
-      {/* 1. Loading Screen Spinner di Tengah Layar */}
       {!isReady && (
         <div className="min-h-screen bg-slate-50/80 flex flex-col items-center justify-center p-4">
           <div className="bg-white border border-slate-200/80 rounded-3xl p-7 shadow-sm flex flex-col items-center text-center space-y-3 max-w-xs w-full">
@@ -122,15 +133,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       )}
 
-      {/* 2. Gerbang Login Kasir */}
       {isReady && !staffName && <AdminLogin onSuccess={handleLoginSuccess} />}
 
-      {/* 3. Shell Utama Admin */}
       <div className={isAuthenticated ? 'min-h-screen bg-slate-50/70 flex flex-col md:flex-row pb-24 md:pb-0' : 'hidden'}>
-        {/* SIDEBAR TABLET & DESKTOP */}
         <aside className="hidden md:flex md:w-64 lg:w-72 bg-white border-r border-slate-200/80 flex-col justify-between sticky top-0 h-screen p-5 shrink-0">
           <div className="space-y-6">
-            {/* Brand Logo & Nama POS Dinamis dari Settings */}
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
               {settings.logoUrl ? (
                 <img
@@ -154,7 +161,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
             </div>
 
-            {/* Menu Navigasi dengan Wadah Ikon Warna-Warni */}
             <nav className="space-y-1.5">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -195,7 +201,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </nav>
           </div>
 
-          {/* Footer Sidebar dengan Ikon Warna-Warni */}
           <div className="space-y-2 pt-4 border-t border-slate-100">
             <Link
               href="/?preview=admin"
@@ -221,7 +226,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </aside>
 
-        {/* KONTEN UTAMA */}
         <div className="flex-1 flex flex-col min-w-0">
           <header className="sticky top-0 z-30 bg-white border-b border-slate-100 px-4 py-3">
             <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
@@ -273,9 +277,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </main>
         </div>
 
-        {/* BOTTOM NAVIGATION BAR (5 Menu Berikon Warna-Warni untuk Android) */}
+        {/* Bottom Navigation Mobile (6 Menu) */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200/90 px-1 py-1.5">
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid grid-cols-6 gap-0.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
@@ -283,13 +287,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-extrabold border transition ${
+                  className={`relative py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 text-[9px] font-extrabold border transition ${
                     isActive ? item.activeRing : 'border-transparent text-slate-500'
                   }`}
                 >
                   <div className="relative">
-                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${item.iconBg}`}>
-                      <Icon className="w-4 h-4" />
+                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center ${item.iconBg}`}>
+                      <Icon className="w-3.5 h-3.5" />
                     </span>
                     {item.badgeType === 'alert' && item.badge && (
                       <span className="absolute -top-1 -right-1.5 bg-rose-500 text-white text-[9px] font-extrabold min-w-4 h-4 px-1 rounded-full flex items-center justify-center">
@@ -297,7 +301,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       </span>
                     )}
                   </div>
-                  <span>{item.shortLabel}</span>
+                  <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
                 </Link>
               );
             })}

@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { useCafe } from '@/context/CafeContext';
-import { OrderStatus } from '@/types/cafe';
+import { Order, OrderStatus } from '@/types/cafe';
+import ThermalReceiptModal from '@/components/admin/ThermalReceiptModal';
 import {
   ClipboardList,
   Clock,
@@ -13,11 +14,13 @@ import {
   QrCode,
   MessageSquare,
   Armchair,
+  Printer,
 } from 'lucide-react';
 
 export default function AdminOrdersPage() {
   const { orders, updateOrderStatus } = useCafe();
   const [orderFilter, setOrderFilter] = useState<'active' | 'completed' | 'all'>('active');
+  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
 
   const activeOrders = orders.filter((o) => o.status !== 'completed');
   const completedOrders = orders.filter((o) => o.status === 'completed');
@@ -70,7 +73,7 @@ export default function AdminOrdersPage() {
             key={tab.id}
             type="button"
             onClick={() => setOrderFilter(tab.id as 'active' | 'completed' | 'all')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold border whitespace-nowrap active:scale-95 transition ${
+            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold border whitespace-nowrap active:scale-95 transition cursor-pointer ${
               orderFilter === tab.id
                 ? 'bg-sky-600 border-sky-600 text-white shadow-2xs'
                 : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -175,44 +178,65 @@ export default function AdminOrdersPage() {
                     </p>
                   </div>
 
-                  {order.status === 'pending' && (
+                  {/* Baris Tombol Aksi: Cetak Struk + Update Status */}
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => updateOrderStatus(order.id, 'preparing')}
-                      className="w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition"
+                      onClick={() => setReceiptOrder(order)}
+                      aria-label="Cetak Struk Thermal"
+                      className={`${
+                        order.status === 'completed' ? 'w-full py-3' : 'px-3.5 py-3.5'
+                      } rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shrink-0`}
                     >
-                      <ChefHat className="w-4 h-4" />
-                      <span>Terima & Mulai Buat</span>
+                      <Printer className="w-4 h-4 text-slate-700" />
+                      <span>{order.status === 'completed' ? 'Cetak Ulang Struk' : 'Struk'}</span>
                     </button>
-                  )}
 
-                  {order.status === 'preparing' && (
-                    <button
-                      type="button"
-                      onClick={() => updateOrderStatus(order.id, 'ready')}
-                      className="w-full py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition"
-                    >
-                      <BellRing className="w-4 h-4" />
-                      <span>Tandai Siap Disajikan</span>
-                    </button>
-                  )}
+                    {order.status === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(order.id, 'preparing')}
+                        className="flex-1 py-3.5 px-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition cursor-pointer"
+                      >
+                        <ChefHat className="w-4 h-4 shrink-0" />
+                        <span>Terima & Buat</span>
+                      </button>
+                    )}
 
-                  {order.status === 'ready' && (
-                    <button
-                      type="button"
-                      onClick={() => updateOrderStatus(order.id, 'completed')}
-                      className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Selesaikan Pesanan</span>
-                    </button>
-                  )}
+                    {order.status === 'preparing' && (
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(order.id, 'ready')}
+                        className="flex-1 py-3.5 px-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition cursor-pointer"
+                      >
+                        <BellRing className="w-4 h-4 shrink-0" />
+                        <span>Siap Disajikan</span>
+                      </button>
+                    )}
+
+                    {order.status === 'ready' && (
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(order.id, 'completed')}
+                        className="flex-1 py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>Selesaikan</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      {/* Modal Preview & Cetak Struk Thermal 58mm/80mm */}
+      <ThermalReceiptModal
+        order={receiptOrder}
+        onClose={() => setReceiptOrder(null)}
+      />
     </div>
   );
 }

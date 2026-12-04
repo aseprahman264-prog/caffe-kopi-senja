@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useCafe } from '@/context/CafeContext';
 import {
   Coffee,
@@ -17,6 +17,7 @@ import {
   Award,
   Armchair,
   QrCode,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface WelcomeFormProps {
@@ -24,18 +25,51 @@ interface WelcomeFormProps {
 }
 
 export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
-  const { saveCustomerSession, settings } = useCafe();
+  const { saveCustomerSession, settings, orders } = useCafe();
   const [name, setName] = useState('');
   const [manualTable, setManualTable] = useState('');
 
   const isLockedByQr = Boolean(initialTable);
   const activeTable = isLockedByQr ? initialTable : manualTable;
 
-  // Seluruh nomor meja sesuai pengaturan (1 sampai settings.tableCount)
   const totalTables = Math.max(1, Math.min(100, settings.tableCount || 15));
   const allTables = Array.from({ length: totalTables }, (_, i) =>
     String(i + 1).padStart(2, '0')
   );
+
+  // Deteksi otomatis meja yang sedang memiliki pesanan aktif (status != 'completed')
+  // + dukungan override manual dari localStorage/settings jika diset kasir
+  const occupiedMap = useMemo(() => {
+    const map: Record<string, { customerName: string; source: 'order' | 'manual' }> = {};
+
+    // 1. Otomatis dari pesanan aktif di Supabase
+    orders.forEach((order) => {
+      if (order.status !== 'completed') {
+        const key = order.tableNumber.padStart(2, '0');
+        map[key] = {
+          customerName: order.customerName,
+          source: 'order',
+        };
+      }
+    });
+
+    // 2. Manual override dari kasir (jika ada di settings tambahan)
+    const manualOccupied = (settings as unknown as { occupiedTables?: string[] }).occupiedTables || [];
+    manualOccupied.forEach((t) => {
+      const key = t.padStart(2, '0');
+      if (!map[key]) {
+        map[key] = {
+          customerName: 'Tamu di Meja',
+          source: 'manual',
+        };
+      }
+    });
+
+    return map;
+  }, [orders, settings]);
+
+  const formattedSelectedTable = activeTable ? activeTable.trim().padStart(2, '0') : '';
+  const selectedTableOccupant = formattedSelectedTable ? occupiedMap[formattedSelectedTable] : undefined;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +82,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
-      {/* Top Navbar Bersih Khusus Pelanggan (Dinamis dari Settings) */}
+      {/* Top Navbar Bersih Khusus Pelanggan */}
       <header className="bg-white border-b border-slate-100">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -165,6 +199,21 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </div>
               </div>
 
+              {/* Notif Peringatan Jika Meja Terpilih Sedang Terisi */}
+              {selectedTableOccupant && (
+                <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-2.5 text-amber-900">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-xs leading-relaxed">
+                    <p className="font-extrabold">
+                      Meja #{formattedSelectedTable} Sedang Terisi
+                    </p>
+                    <p className="text-amber-800 mt-0.5">
+                      Meja ini sedang aktif digunakan ({selectedTableOccupant.customerName}). Jika kamu duduk bersama di meja ini, silakan lanjutkan pesan atau pilih nomor meja kosong lainnya.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Input Nama */}
                 <div>
@@ -181,7 +230,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   />
                 </div>
 
-                {/* Nomor Meja: Terkunci Otomatis jika Scan QR, atau Geser Menyamping Tanpa Batang Scroll */}
+                {/* Nomor Meja: Terkunci Otomatis jika Scan QR, atau Geser Menyamping */}
                 {isLockedByQr ? (
                   <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -205,12 +254,14 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                       <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                         <Hash className="w-3.5 h-3.5 text-sky-600" /> Nomor Meja (1 – {totalTables})
                       </label>
-                      {manualTable && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                          <MapPin className="w-3 h-3 text-rose-500" />
-                          Meja #{manualTable.padStart(2, '0')}
+                      <div className="flex items-center gap-2 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 text-emerald-700">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500" /> Kosong
                         </span>
-                      )}
+                        <span className="inline-flex items-center gap-1 text-rose-600">
+                          <span className="w-2 h-2 rounded-full bg-rose-500" /> Terisi
+                        </span>
+                      </div>
                     </div>
 
                     <input
@@ -224,11 +275,13 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                       className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white transition"
                     />
 
-                    {/* Pill Meja Menyamping (2 Baris Horizontal Swipe) tanpa Scrollbar */}
+                    {/* Pill Meja Menyamping (2 Baris Horizontal Swipe) dengan Status Terisi/Kosong */}
                     <div className="mt-2.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                       <div className="grid grid-rows-2 grid-flow-col gap-2 w-max py-0.5">
                         {allTables.map((num) => {
                           const isSelected = manualTable.padStart(2, '0') === num && manualTable !== '';
+                          const isOccupied = Boolean(occupiedMap[num]);
+
                           return (
                             <button
                               type="button"
@@ -237,15 +290,32 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                               className={`px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 cursor-pointer ${
                                 isSelected
                                   ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                                  : isOccupied
+                                  ? 'bg-rose-50/70 border-rose-200 text-rose-700 hover:bg-rose-100/70'
                                   : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
                               }`}
                             >
                               <Armchair
                                 className={`w-3.5 h-3.5 shrink-0 ${
-                                  isSelected ? 'text-white' : 'text-amber-500'
+                                  isSelected
+                                    ? 'text-white'
+                                    : isOccupied
+                                    ? 'text-rose-500'
+                                    : 'text-amber-500'
                                 }`}
                               />
                               <span>Meja {num}</span>
+                              {isOccupied && (
+                                <span
+                                  className={`text-[9px] px-1.5 py-0.2 rounded-md font-extrabold ${
+                                    isSelected
+                                      ? 'bg-white/20 text-white'
+                                      : 'bg-rose-100 text-rose-700'
+                                  }`}
+                                >
+                                  Terisi
+                                </span>
+                              )}
                             </button>
                           );
                         })}

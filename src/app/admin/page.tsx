@@ -1,8 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useCafe } from '@/context/CafeContext';
+import { Order } from '@/types/cafe';
+import ThermalReceiptModal from '@/components/admin/ThermalReceiptModal';
 import {
   TrendingUp,
   Clock,
@@ -10,17 +12,18 @@ import {
   PackageCheck,
   ArrowRight,
   ClipboardList,
-  UtensilsCrossed,
   BarChart3,
   Armchair,
   ChefHat,
   BellRing,
   QrCode,
   Wallet,
+  Printer,
 } from 'lucide-react';
 
 export default function AdminDashboardOverviewPage() {
   const { menus, orders, updateOrderStatus } = useCafe();
+  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
 
   const activeOrders = orders.filter((o) => o.status !== 'completed');
   const completedOrders = orders.filter((o) => o.status === 'completed');
@@ -30,9 +33,8 @@ export default function AdminDashboardOverviewPage() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* 4 CARD STATISTIK: 2x2 COMPACT DI ANDROID, 4 SEJAJAR DI TABLET/DESKTOP */}
+      {/* 4 CARD STATISTIK */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        {/* Card 1: Emerald Solid */}
         <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-emerald-600 text-white p-3.5 sm:p-5 shadow-xs">
           <TrendingUp className="w-16 h-16 sm:w-24 sm:h-24 text-white/15 absolute -right-2 -bottom-3 sm:-right-3 sm:-bottom-4 pointer-events-none" />
           <div className="relative z-10 space-y-2 sm:space-y-3">
@@ -48,7 +50,6 @@ export default function AdminDashboardOverviewPage() {
           </div>
         </div>
 
-        {/* Card 2: Amber Solid */}
         <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-amber-500 text-white p-3.5 sm:p-5 shadow-xs">
           <Clock className="w-16 h-16 sm:w-24 sm:h-24 text-white/15 absolute -right-2 -bottom-3 sm:-right-3 sm:-bottom-4 pointer-events-none" />
           <div className="relative z-10 space-y-2 sm:space-y-3">
@@ -64,7 +65,6 @@ export default function AdminDashboardOverviewPage() {
           </div>
         </div>
 
-        {/* Card 3: Sky Blue Solid */}
         <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-sky-600 text-white p-3.5 sm:p-5 shadow-xs">
           <CheckCircle2 className="w-16 h-16 sm:w-24 sm:h-24 text-white/15 absolute -right-2 -bottom-3 sm:-right-3 sm:-bottom-4 pointer-events-none" />
           <div className="relative z-10 space-y-2 sm:space-y-3">
@@ -80,7 +80,6 @@ export default function AdminDashboardOverviewPage() {
           </div>
         </div>
 
-        {/* Card 4: Violet Solid */}
         <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-violet-600 text-white p-3.5 sm:p-5 shadow-xs">
           <PackageCheck className="w-16 h-16 sm:w-24 sm:h-24 text-white/15 absolute -right-2 -bottom-3 sm:-right-3 sm:-bottom-4 pointer-events-none" />
           <div className="relative z-10 space-y-2 sm:space-y-3">
@@ -97,7 +96,7 @@ export default function AdminDashboardOverviewPage() {
         </div>
       </div>
 
-      {/* 3 KARTU PINTASAN: 3 KOLOM RINGKAS DI ANDROID, MELEBAR DI TABLET/DESKTOP */}
+      {/* 3 KARTU PINTASAN */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <Link
           href="/admin/orders"
@@ -121,24 +120,24 @@ export default function AdminDashboardOverviewPage() {
         </Link>
 
         <Link
-          href="/admin/menus"
-          className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 p-3 sm:p-5 flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-2 transition group"
+          href="/admin/tables"
+          className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-teal-50 hover:bg-teal-100/80 border border-teal-200/80 p-3 sm:p-5 flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-2 transition group"
         >
-          <UtensilsCrossed className="hidden sm:block w-20 h-20 text-emerald-500/10 absolute -right-2 -bottom-3 pointer-events-none" />
+          <QrCode className="hidden sm:block w-20 h-20 text-teal-500/10 absolute -right-2 -bottom-3 pointer-events-none" />
           <div className="relative z-10 flex flex-col sm:flex-row items-center gap-2 sm:gap-3.5">
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-              <UtensilsCrossed className="w-4 h-4 sm:w-5 sm:h-5" />
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+              <QrCode className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <h2 className="text-[11px] sm:text-sm font-extrabold text-emerald-950 leading-tight">
-                Kelola Menu
+              <h2 className="text-[11px] sm:text-sm font-extrabold text-teal-950 leading-tight">
+                QR & Meja
               </h2>
-              <p className="hidden sm:block text-xs text-emerald-700 font-medium">
-                {outOfStockMenus.length} menu habis • Tambah/Edit
+              <p className="hidden sm:block text-xs text-teal-700 font-medium">
+                Monitor kosong/terisi & cetak QR
               </p>
             </div>
           </div>
-          <ArrowRight className="hidden sm:block w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition relative z-10" />
+          <ArrowRight className="hidden sm:block w-4 h-4 text-teal-700 group-hover:translate-x-1 transition relative z-10" />
         </Link>
 
         <Link
@@ -171,7 +170,7 @@ export default function AdminDashboardOverviewPage() {
               Antrean Pesanan Terbaru
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-400">
-              Pesanan meja yang sedang berjalan saat ini
+              Pesanan meja yang sedang berjalan saat ini ({outOfStockMenus.length} menu habis)
             </p>
           </div>
           <Link
@@ -222,16 +221,26 @@ export default function AdminDashboardOverviewPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3">
-                  <span className="text-xs sm:text-sm font-extrabold text-emerald-600">
+                <div className="flex items-center justify-between sm:justify-end gap-2">
+                  <span className="text-xs sm:text-sm font-extrabold text-emerald-600 mr-1">
                     Rp {order.totalPrice.toLocaleString('id-ID')}
                   </span>
+
+                  {/* Tombol Cetak Struk Thermal */}
+                  <button
+                    type="button"
+                    onClick={() => setReceiptOrder(order)}
+                    aria-label="Cetak Struk"
+                    className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4" />
+                  </button>
 
                   {order.status === 'pending' && (
                     <button
                       type="button"
                       onClick={() => updateOrderStatus(order.id, 'preparing')}
-                      className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition"
+                      className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
                     >
                       <ChefHat className="w-3.5 h-3.5" />
                       <span>Proses</span>
@@ -242,7 +251,7 @@ export default function AdminDashboardOverviewPage() {
                     <button
                       type="button"
                       onClick={() => updateOrderStatus(order.id, 'ready')}
-                      className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition"
+                      className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
                     >
                       <BellRing className="w-3.5 h-3.5" />
                       <span>Siap Antar</span>
@@ -253,7 +262,7 @@ export default function AdminDashboardOverviewPage() {
                     <button
                       type="button"
                       onClick={() => updateOrderStatus(order.id, 'completed')}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Selesai</span>
@@ -265,6 +274,12 @@ export default function AdminDashboardOverviewPage() {
           </div>
         )}
       </div>
+
+      {/* Modal Preview & Cetak Struk Thermal 58mm/80mm */}
+      <ThermalReceiptModal
+        order={receiptOrder}
+        onClose={() => setReceiptOrder(null)}
+      />
     </div>
   );
 }
