@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useCafe } from '@/context/CafeContext';
 import {
   Coffee,
@@ -31,6 +31,15 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   const { saveCustomerSession, settings, orders } = useCafe();
   const [name, setName] = useState('');
   const [manualTable, setManualTable] = useState('');
+  const [activeTrackStep, setActiveTrackStep] = useState(0);
+
+  // Animasi looping otomatis untuk Alur Pemesanan (Step 0 -> 1 -> 2 -> ulang)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveTrackStep((prev) => (prev + 1) % 3);
+    }, 1800);
+    return () => clearInterval(timer);
+  }, []);
 
   const isLockedByQr = Boolean(initialTable);
   const activeTable = isLockedByQr ? initialTable : manualTable;
@@ -80,6 +89,51 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   };
 
   const currentYear = new Date().getFullYear();
+
+  const trackingSteps = [
+    {
+      num: '1',
+      title: 'Isi Data',
+      sub: 'Nama & meja',
+      icon: UserCheck,
+      activeBox: 'bg-emerald-600 text-white ring-4 ring-emerald-100 scale-110 shadow-sm',
+      idleBox: 'bg-emerald-50 border border-emerald-200 text-emerald-600',
+      activeBadge: 'bg-slate-900 text-white',
+      idleBadge: 'bg-emerald-600 text-white',
+      activeSub: 'text-emerald-600 font-bold',
+    },
+    {
+      num: '2',
+      title: 'Pilih Menu',
+      sub: '& bayar order',
+      icon: Utensils,
+      activeBox: 'bg-sky-600 text-white ring-4 ring-sky-100 scale-110 shadow-sm',
+      idleBox: 'bg-sky-50 border border-sky-200 text-sky-600',
+      activeBadge: 'bg-slate-900 text-white',
+      idleBadge: 'bg-sky-600 text-white',
+      activeSub: 'text-sky-600 font-bold',
+    },
+    {
+      num: '3',
+      title: 'Pesanan Tiba',
+      sub: 'Diantar ke meja',
+      icon: Coffee,
+      activeBox: 'bg-amber-500 text-white ring-4 ring-amber-100 scale-110 shadow-sm',
+      idleBox: 'bg-amber-50 border border-amber-200 text-amber-600',
+      activeBadge: 'bg-slate-900 text-white',
+      idleBadge: 'bg-amber-500 text-white',
+      activeSub: 'text-amber-600 font-bold',
+    },
+  ];
+
+  // Lebar garis progres berjalan sesuai step aktif (15% -> 50% -> 100%)
+  const progressWidth = activeTrackStep === 0 ? '15%' : activeTrackStep === 1 ? '55%' : '100%';
+  const progressColor =
+    activeTrackStep === 0
+      ? 'bg-emerald-500'
+      : activeTrackStep === 1
+      ? 'bg-sky-500'
+      : 'bg-amber-500';
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 flex flex-col">
@@ -381,68 +435,82 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
               </div>
             </div>
 
-            {/* Tracking Stepper Alur Pemesanan Berikon (Khusus HP) */}
+            {/* Live Looping Tracking Stepper Alur Pemesanan (Khusus HP) */}
             <div className="sm:hidden bg-white border border-slate-200/80 rounded-3xl p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-extrabold text-slate-800">Alur Pemesanan</span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
                   Cepat & Praktis
                 </span>
               </div>
 
-              {/* Horizontal Tracking Bar + 3 Node Ikon */}
-              <div className="relative pt-1">
-                {/* Garis Penghubung Horizontal */}
+              {/* Horizontal Animated Tracking Bar + 3 Node Ikon */}
+              <div className="relative pt-1.5">
+                {/* Track Dasar + Garis Progres Berjalan Mulus */}
                 <div
                   aria-hidden="true"
-                  className="absolute top-6 left-10 right-10 h-0.5 bg-slate-200 rounded-full"
+                  className="absolute top-6.5 left-11 right-11 h-1 bg-slate-100 rounded-full overflow-hidden"
                 >
-                  <div className="w-1/3 h-full bg-emerald-500 rounded-full" />
+                  <div
+                    style={{ width: progressWidth }}
+                    className={`h-full rounded-full transition-all duration-700 ease-out ${progressColor}`}
+                  />
                 </div>
 
                 <div className="relative grid grid-cols-3 gap-2 text-center">
-                  {/* Step 1: Aktif Saat Ini */}
-                  <div className="flex flex-col items-center space-y-1.5">
-                    <div className="relative w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-xs ring-4 ring-emerald-50">
-                      <UserCheck className="w-4 h-4" />
-                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-slate-900 text-white text-[9px] font-extrabold flex items-center justify-center">
-                        1
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-extrabold text-slate-900 leading-tight">Isi Data</p>
-                      <p className="text-[9px] text-emerald-600 font-bold">Nama & meja</p>
-                    </div>
-                  </div>
+                  {trackingSteps.map((step, index) => {
+                    const Icon = step.icon;
+                    const isCurrent = activeTrackStep === index;
+                    const isPassed = activeTrackStep > index;
 
-                  {/* Step 2 */}
-                  <div className="flex flex-col items-center space-y-1.5">
-                    <div className="relative w-10 h-10 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center">
-                      <Utensils className="w-4 h-4" />
-                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-sky-600 text-white text-[9px] font-extrabold flex items-center justify-center">
-                        2
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-extrabold text-slate-800 leading-tight">Pilih Menu</p>
-                      <p className="text-[9px] text-slate-400">& bayar order</p>
-                    </div>
-                  </div>
-
-                  {/* Step 3 */}
-                  <div className="flex flex-col items-center space-y-1.5">
-                    <div className="relative w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
-                      <Coffee className="w-4 h-4" />
-                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center">
-                        3
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-extrabold text-slate-800 leading-tight">Pesanan Tiba</p>
-                      <p className="text-[9px] text-slate-400">Diantar ke meja</p>
-                    </div>
-                  </div>
+                    return (
+                      <div
+                        key={step.num}
+                        onClick={() => setActiveTrackStep(index)}
+                        className="flex flex-col items-center space-y-1.5 cursor-pointer"
+                      >
+                        <div
+                          className={`relative w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-500 ${
+                            isCurrent || isPassed ? step.activeBox : step.idleBox
+                          }`}
+                        >
+                          {isCurrent && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 rounded-2xl animate-ping opacity-20 bg-current"
+                            />
+                          )}
+                          <Icon className="w-4 h-4 relative z-10" />
+                          <span
+                            className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center transition-colors duration-500 ${
+                              isCurrent ? step.activeBadge : step.idleBadge
+                            }`}
+                          >
+                            {step.num}
+                          </span>
+                        </div>
+                        <div>
+                          <p
+                            className={`text-[10px] leading-tight transition-colors duration-300 ${
+                              isCurrent
+                                ? 'font-extrabold text-slate-900'
+                                : 'font-bold text-slate-600'
+                            }`}
+                          >
+                            {step.title}
+                          </p>
+                          <p
+                            className={`text-[9px] transition-colors duration-300 ${
+                              isCurrent ? step.activeSub : 'text-slate-400'
+                            }`}
+                          >
+                            {step.sub}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
