@@ -31,7 +31,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   const isLockedByQr = Boolean(initialTable);
   const activeTable = isLockedByQr ? initialTable : manualTable;
 
-  // Tampilkan seluruh nomor meja sesuai pengaturan (1 sampai settings.tableCount)
+  // Seluruh nomor meja sesuai pengaturan (1 sampai settings.tableCount)
   const totalTables = Math.max(1, Math.min(100, settings.tableCount || 15));
   const allTables = Array.from({ length: totalTables }, (_, i) =>
     String(i + 1).padStart(2, '0')
@@ -47,7 +47,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/80 flex flex-col justify-between">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
       {/* Top Navbar Bersih Khusus Pelanggan (Dinamis dari Settings) */}
       <header className="bg-white border-b border-slate-100">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
@@ -181,7 +181,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   />
                 </div>
 
-                {/* Nomor Meja: Terkunci Otomatis jika Scan QR, atau Pilih Lengkap 1 - totalTables */}
+                {/* Nomor Meja: Terkunci Otomatis jika Scan QR, atau Geser Menyamping Tanpa Batang Scroll */}
                 {isLockedByQr ? (
                   <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -218,36 +218,38 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                       min={1}
                       max={totalTables}
                       required
-                      placeholder={`Ketik nomor meja (1–${totalTables}) atau pilih di bawah`}
+                      placeholder={`Ketik nomor meja (1–${totalTables}) atau geser pilihan`}
                       value={manualTable}
                       onChange={(e) => setManualTable(e.target.value)}
                       className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white transition"
                     />
 
-                    {/* Grid Seluruh Meja (1 sampai totalTables) dengan Scroll Rapi */}
-                    <div className="grid grid-cols-4 gap-2 mt-2.5 max-h-44 overflow-y-auto pr-1">
-                      {allTables.map((num) => {
-                        const isSelected = manualTable.padStart(2, '0') === num && manualTable !== '';
-                        return (
-                          <button
-                            type="button"
-                            key={num}
-                            onClick={() => setManualTable(num)}
-                            className={`py-2 px-1.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1 transition active:scale-95 cursor-pointer ${
-                              isSelected
-                                ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
-                                : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
-                            }`}
-                          >
-                            <Armchair
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                isSelected ? 'text-white' : 'text-amber-500'
+                    {/* Pill Meja Menyamping (2 Baris Horizontal Swipe) tanpa Scrollbar */}
+                    <div className="mt-2.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                      <div className="grid grid-rows-2 grid-flow-col gap-2 w-max py-0.5">
+                        {allTables.map((num) => {
+                          const isSelected = manualTable.padStart(2, '0') === num && manualTable !== '';
+                          return (
+                            <button
+                              type="button"
+                              key={num}
+                              onClick={() => setManualTable(num)}
+                              className={`px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 cursor-pointer ${
+                                isSelected
+                                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50'
                               }`}
-                            />
-                            <span>Meja {num}</span>
-                          </button>
-                        );
-                      })}
+                            >
+                              <Armchair
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  isSelected ? 'text-white' : 'text-amber-500'
+                                }`}
+                              />
+                              <span>Meja {num}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 )}

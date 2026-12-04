@@ -26,6 +26,14 @@ const MAX_BANNER_SLIDES = 5;
 
 export default function AdminSettingsPage() {
   const { settings, updateSettings, isHydrated } = useCafe();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 3500);
+  };
 
   if (!isHydrated) {
     return (
@@ -35,24 +43,51 @@ export default function AdminSettingsPage() {
     );
   }
 
-  // Key unik memastikan state form otomatis ter-reset saat data Supabase selesai dimuat atau saat Reset Bawaan diklik
   const formKey = `${settings.cafeName}-${settings.posTitle}-${settings.tableCount}-${settings.adminPin}-${settings.logoUrl.length}-${settings.heroBanners.length}`;
 
   return (
-    <SettingsForm
-      key={formKey}
-      initialSettings={settings}
-      onSave={updateSettings}
-    />
+    <>
+      {/* Floating Alert Toast di Bagian Atas Layar (Tidak Terpengaruh Form Reset) */}
+      {toastMessage && (
+        <div className="fixed top-5 inset-x-4 max-w-md mx-auto z-50 bg-emerald-600 text-white px-4 py-3.5 rounded-2xl shadow-xl border border-emerald-500 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-3 duration-200">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 shrink-0" />
+            <span className="text-xs sm:text-sm font-extrabold">{toastMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            className="p-1 rounded-lg hover:bg-emerald-700/80 text-white/90 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      <SettingsForm
+        key={formKey}
+        initialSettings={settings}
+        onSave={async (newSettings) => {
+          await updateSettings(newSettings);
+          showToast('Pengaturan kafe berhasil disimpan!');
+        }}
+        onReset={async () => {
+          await updateSettings(DEFAULT_SETTINGS);
+          showToast('Pengaturan dikembalikan ke bawaan awal!');
+        }}
+      />
+    </>
   );
 }
 
 function SettingsForm({
   initialSettings,
   onSave,
+  onReset,
 }: {
   initialSettings: CafeSettings;
   onSave: (newSettings: CafeSettings) => Promise<void>;
+  onReset: () => Promise<void>;
 }) {
   const [cafeName, setCafeName] = useState(initialSettings.cafeName);
   const [posTitle, setPosTitle] = useState(initialSettings.posTitle);
@@ -64,12 +99,11 @@ function SettingsForm({
   );
   const [tableCount, setTableCount] = useState(String(initialSettings.tableCount));
   const [adminPin, setAdminPin] = useState(initialSettings.adminPin);
-  const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Upload & Kompresi Logo Kafe (1:1)
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !file.type.startsWith('image/')) return;
@@ -95,7 +129,6 @@ function SettingsForm({
     reader.readAsDataURL(file);
   };
 
-  // Upload Multi-Foto Background Slide (Kompresi Otomatis per Foto)
   const handleMultiBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
     if (files.length === 0) return;
@@ -139,34 +172,40 @@ function SettingsForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedTables = Math.max(1, Math.min(100, Number(tableCount) || 15));
+    setIsSaving(true);
+    try {
+      const parsedTables = Math.max(1, Math.min(100, Number(tableCount) || 15));
 
-    await onSave({
-      cafeName: cafeName.trim() || DEFAULT_SETTINGS.cafeName,
-      posTitle: posTitle.trim() || DEFAULT_SETTINGS.posTitle,
-      tagline: tagline.trim() || DEFAULT_SETTINGS.tagline,
-      logoUrl,
-      heroBanners,
-      wifiPassword: wifiPassword.trim() || DEFAULT_SETTINGS.wifiPassword,
-      tableCount: parsedTables,
-      adminPin: adminPin.trim() || '1234',
-    });
-
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
+      await onSave({
+        cafeName: cafeName.trim() || DEFAULT_SETTINGS.cafeName,
+        posTitle: posTitle.trim() || DEFAULT_SETTINGS.posTitle,
+        tagline: tagline.trim() || DEFAULT_SETTINGS.tagline,
+        logoUrl,
+        heroBanners,
+        wifiPassword: wifiPassword.trim() || DEFAULT_SETTINGS.wifiPassword,
+        tableCount: parsedTables,
+        adminPin: adminPin.trim() || '1234',
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleResetDefault = async () => {
     const ok = window.confirm('Kembalikan pengaturan identitas aplikasi ke bawaan awal?');
     if (!ok) return;
-    await onSave(DEFAULT_SETTINGS);
+    setIsSaving(true);
+    try {
+      await onReset();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <div className="space-y-5">
-      {/* Live Preview Banner: Memperlihatkan Perubahan Secara Langsung */}
+      {/* Live Preview Banner */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {/* Preview Tampilan Pelanggan */}
         <Link
           href="/?preview=admin"
           target="_blank"
@@ -200,7 +239,6 @@ function SettingsForm({
           </span>
         </Link>
 
-        {/* Preview Tampilan Panel Kasir */}
         <div className="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 flex items-center gap-3.5 shadow-2xs">
           {logoUrl ? (
             <img
@@ -224,7 +262,9 @@ function SettingsForm({
               <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
             </div>
             <p className="text-xs text-slate-500 truncate">
-              {tableCount || 15} Meja • {heroBanners.length > 0 ? `${heroBanners.length} Slide Banner` : '3 Slide Default'} • PIN: {adminPin || '1234'}
+              {tableCount || 15} Meja •{' '}
+              {heroBanners.length > 0 ? `${heroBanners.length} Slide Banner` : '3 Slide Default'} •
+              PIN: {adminPin || '1234'}
             </p>
           </div>
         </div>
@@ -238,7 +278,6 @@ function SettingsForm({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Kolom Kiri: Upload Logo & Multi-Slide Banner */}
           <div className="lg:col-span-5 space-y-5">
-            {/* Upload Logo */}
             <div className="space-y-2">
               <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
                 <ImagePlus className="w-4 h-4 text-emerald-600" /> Logo Kafe / Brand (Ikon Web)
@@ -289,7 +328,6 @@ function SettingsForm({
               )}
             </div>
 
-            {/* Upload Multi-Slide Banner Promo */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
@@ -309,7 +347,6 @@ function SettingsForm({
                 className="hidden"
               />
 
-              {/* Daftar Thumbnail Slide yang Sudah Di-upload */}
               {heroBanners.length > 0 && (
                 <div className="grid grid-cols-3 gap-2">
                   {heroBanners.map((slideSrc, idx) => (
@@ -338,7 +375,6 @@ function SettingsForm({
                 </div>
               )}
 
-              {/* Tombol Tambah Foto Slide (Selama belum mencapai 5 slide) */}
               {heroBanners.length < MAX_BANNER_SLIDES && (
                 <div
                   onClick={() => bannerInputRef.current?.click()}
@@ -464,27 +500,31 @@ function SettingsForm({
         <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
+            disabled={isSaving}
             onClick={handleResetDefault}
-            className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold inline-flex items-center gap-1.5 transition"
+            className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Bawaan</span>
           </button>
 
-          <div className="flex items-center gap-3 ml-auto">
-            {isSaved && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-600">
-                <CheckCircle2 className="w-4 h-4" /> Pengaturan Tersimpan!
-              </span>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="ml-auto px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-70 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Menyimpan...</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4" />
+                <span>Simpan Pengaturan</span>
+              </>
             )}
-            <button
-              type="submit"
-              className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
-            >
-              <Save className="w-4 h-4" />
-              <span>Simpan Pengaturan</span>
-            </button>
-          </div>
+          </button>
         </div>
       </form>
     </div>
