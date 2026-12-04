@@ -80,9 +80,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   const currentYear = new Date().getFullYear();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
+    <div className="min-h-dvh bg-slate-50 text-slate-900 flex flex-col">
       {/* Top Navbar Bersih Khusus Pelanggan */}
-      <header className="bg-white border-b border-slate-100">
+      <header className="bg-white border-b border-slate-100 shrink-0">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {settings.logoUrl ? (
@@ -117,8 +117,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex items-start lg:items-center justify-center px-4 pt-5 pb-4 sm:py-10">
-        <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
+      <main className="flex-1 flex flex-col justify-between lg:justify-center max-w-5xl w-full mx-auto px-4 pt-5 pb-4 sm:py-10 gap-5">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
           {/* Kolom Kiri: Logo Kafe + Branding & Highlight Ikon */}
           <div className="lg:col-span-6 space-y-3.5 sm:space-y-5 text-center lg:text-left">
             <div className="flex flex-col items-center lg:items-start gap-3">
@@ -197,9 +197,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
             </div>
           </div>
 
-          {/* Kolom Kanan: Card Formulir Check-In Meja + Mini Info Cards Khusus HP */}
-          <div className="lg:col-span-6 space-y-3.5 max-w-md mx-auto w-full">
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-sm w-full space-y-5">
+          {/* Kolom Kanan: Card Formulir Check-In Meja + Info Pendukung HP */}
+          <div className="lg:col-span-6 space-y-3 max-w-md mx-auto w-full">
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-sm w-full space-y-4 sm:space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900">Registrasi Meja</h2>
@@ -378,12 +378,36 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 <p className="text-[9px] text-slate-400">Buka Setiap Hari</p>
               </div>
             </div>
+
+            {/* Panduan Singkat 3 Langkah (Mengisi Ruang Bawah di HP dengan Proporsional) */}
+            <div className="sm:hidden bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-extrabold text-slate-800">Cara Pesan Mudah</span>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                  3 Langkah
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-500">
+                <div className="bg-slate-50 rounded-xl p-2">
+                  <span className="font-extrabold text-emerald-600 block">1. Isi Nama</span>
+                  <span>Sesuai meja</span>
+                </div>
+                <div className="bg-slate-50 rounded-xl p-2">
+                  <span className="font-extrabold text-sky-600 block">2. Pilih Menu</span>
+                  <span>& bayar order</span>
+                </div>
+                <div className="bg-slate-50 rounded-xl p-2">
+                  <span className="font-extrabold text-amber-600 block">3. Duduk Santai</span>
+                  <span>Diantar kru</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </main>
 
-      {/* Footer Info Aplikasi & Copyright Dinamis */}
-      <footer className="py-4 px-4 text-center space-y-1 border-t border-slate-200/60 bg-white/70">
+      {/* Footer Info Aplikasi & Copyright Dinamis (Selalu Rapat di Bawah Layar) */}
+      <footer className="mt-auto py-3.5 px-4 text-center space-y-1 border-t border-slate-200/70 bg-white shrink-0">
         <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-600">
           <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
           <span className="truncate">
