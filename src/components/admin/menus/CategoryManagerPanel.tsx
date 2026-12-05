@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { CategoryConfig, MenuItem } from '@/types/cafe';
 import { ICON_MAP, THEME_STYLES } from './categoryConfig';
-import { Coffee, Pencil, Trash2, X, Save } from 'lucide-react';
+import { Coffee, Pencil, Trash2, X, Save, FolderPlus } from 'lucide-react';
 
 interface CategoryManagerPanelProps {
   categories: CategoryConfig[];
@@ -89,15 +89,20 @@ export default function CategoryManagerPanel({
   };
 
   return (
-    <div className="bg-white rounded-3xl border-2 border-violet-500 p-5 sm:p-6 shadow-md space-y-5">
+    <div className="bg-white rounded-3xl border border-violet-200 p-5 sm:p-6 shadow-sm space-y-5">
       <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-        <div>
-          <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-            Kelola Kategori Menu
-          </h2>
-          <p className="text-xs text-slate-400">
-            Kategori yang ditambah atau diedit di sini otomatis tampil di halaman pelanggan
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-violet-50 border border-violet-200/80 text-violet-600 flex items-center justify-center shrink-0">
+            <FolderPlus className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+              Kelola Kategori Menu
+            </h2>
+            <p className="text-xs text-slate-500 font-normal">
+              Kategori yang ditambah atau diedit otomatis tampil di halaman pelanggan
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -105,18 +110,19 @@ export default function CategoryManagerPanel({
             resetForm();
             onClose();
           }}
-          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+          aria-label="Tutup panel kategori"
+          className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-600 flex items-center justify-center transition cursor-pointer"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
       <form
         onSubmit={handleSave}
-        className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80"
+        className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80"
       >
         <div className="md:col-span-5">
-          <label className="text-xs font-bold text-slate-700">
+          <label className="text-xs font-medium text-slate-700">
             {editingCatId ? 'Edit Nama Kategori' : 'Nama Kategori Baru'}
           </label>
           <input
@@ -125,12 +131,12 @@ export default function CategoryManagerPanel({
             value={catName}
             onChange={(e) => setCatName(e.target.value)}
             placeholder="Contoh: Dessert / Manual Brew"
-            className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold focus:outline-none focus:border-violet-500"
+            className="w-full mt-1.5 px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:border-violet-500"
           />
         </div>
 
         <div className="md:col-span-4">
-          <label className="text-xs font-bold text-slate-700">Pilih Ikon</label>
+          <label className="text-xs font-medium text-slate-700">Pilih Ikon</label>
           <div className="flex flex-wrap gap-1.5 mt-1.5">
             {(Object.keys(ICON_MAP) as CategoryConfig['iconName'][]).map((iconKey) => {
               const IconComp = ICON_MAP[iconKey];
@@ -142,7 +148,7 @@ export default function CategoryManagerPanel({
                   onClick={() => setCatIcon(iconKey)}
                   className={`w-9 h-9 rounded-xl border flex items-center justify-center transition cursor-pointer ${
                     selected
-                      ? 'bg-violet-600 border-violet-600 text-white'
+                      ? 'bg-violet-600 border-violet-600 text-white shadow-2xs'
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -155,7 +161,7 @@ export default function CategoryManagerPanel({
 
         <div className="md:col-span-3 flex flex-col justify-between gap-2">
           <div>
-            <label className="text-xs font-bold text-slate-700">Warna</label>
+            <label className="text-xs font-medium text-slate-700">Warna</label>
             <div className="flex items-center gap-1.5 mt-1.5">
               {(Object.keys(THEME_STYLES) as CategoryConfig['colorTheme'][]).map((themeKey) => (
                 <button
@@ -166,8 +172,8 @@ export default function CategoryManagerPanel({
                     THEME_STYLES[themeKey].swatch
                   } ${
                     catTheme === themeKey
-                      ? 'ring-2 ring-offset-2 ring-slate-900 scale-110'
-                      : 'opacity-75'
+                      ? 'ring-2 ring-offset-2 ring-slate-800 scale-110'
+                      : 'opacity-75 hover:opacity-100'
                   }`}
                 />
               ))}
@@ -179,14 +185,14 @@ export default function CategoryManagerPanel({
               <button
                 type="button"
                 onClick={resetForm}
-                className="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                className="px-3 py-2 rounded-full bg-slate-200 hover:bg-slate-300/80 text-slate-700 text-xs font-medium cursor-pointer"
               >
                 Batal
               </button>
             )}
             <button
               type="submit"
-              className="flex-1 py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+              className="flex-1 py-2 px-3.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{editingCatId ? 'Update' : 'Tambah'}</span>
@@ -213,8 +219,8 @@ export default function CategoryManagerPanel({
                   <IconComp className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-slate-900 truncate">{cat.label}</p>
-                  <p className="text-[10px] text-slate-400 font-semibold">{countInCat} menu</p>
+                  <p className="text-xs font-semibold text-slate-900 truncate">{cat.label}</p>
+                  <p className="text-[11px] text-slate-400 font-normal">{countInCat} menu</p>
                 </div>
               </div>
 
@@ -223,7 +229,7 @@ export default function CategoryManagerPanel({
                   type="button"
                   onClick={() => startEdit(cat)}
                   aria-label={`Edit kategori ${cat.label}`}
-                  className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer"
+                  className="p-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -231,7 +237,7 @@ export default function CategoryManagerPanel({
                   type="button"
                   onClick={() => handleDelete(cat)}
                   aria-label={`Hapus kategori ${cat.label}`}
-                  className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                  className="p-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

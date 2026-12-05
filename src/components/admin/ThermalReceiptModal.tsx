@@ -49,23 +49,26 @@ export default function ThermalReceiptModal({ order, onClose }: ThermalReceiptMo
         }
       `}</style>
 
-      <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full overflow-hidden shadow-2xl">
+      <div className="bg-white rounded-3xl border border-slate-200/90 max-w-md w-full overflow-hidden shadow-2xl">
         {/* Header Modal */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
-              <ReceiptText className="w-5 h-5" />
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-2xl bg-sky-50 border border-sky-200/80 text-sky-600 flex items-center justify-center shrink-0">
+              <ReceiptText className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-slate-900 text-sm">Preview Struk Thermal</h3>
-              <p className="text-[11px] text-slate-400">Siap cetak ke printer kasir Bluetooth / USB</p>
+              <h3 className="font-semibold text-slate-900 text-sm">Preview Struk Thermal</h3>
+              <p className="text-[11px] font-normal text-slate-400">
+                Siap cetak ke printer kasir Bluetooth / USB
+              </p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+            aria-label="Tutup preview struk"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-600 flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -78,9 +81,9 @@ export default function ThermalReceiptModal({ order, onClose }: ThermalReceiptMo
               key={size}
               type="button"
               onClick={() => setPaperSize(size)}
-              className={`px-4 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+              className={`px-4 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
                 paperSize === size
-                  ? 'bg-slate-900 text-white border-slate-900'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
                   : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
               }`}
             >
@@ -90,7 +93,7 @@ export default function ThermalReceiptModal({ order, onClose }: ThermalReceiptMo
         </div>
 
         {/* Area Preview Struk */}
-        <div className="p-5 flex justify-center bg-slate-50/80 my-3 mx-5 rounded-2xl border border-slate-200/70 max-h-[60vh] overflow-y-auto">
+        <div className="p-5 flex justify-center bg-[#F4F7F4] my-3 mx-5 rounded-2xl border border-slate-200/70 max-h-[60vh] overflow-y-auto">
           <div
             id="thermal-receipt-area"
             style={{ width: paperSize === '58mm' ? '230px' : '305px' }}
@@ -173,20 +176,20 @@ export default function ThermalReceiptModal({ order, onClose }: ThermalReceiptMo
         </div>
 
         {/* Footer Tombol Cetak */}
-        <div className="px-5 py-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <div className="px-5 py-4 border-t border-slate-100 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer"
+            className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-medium transition cursor-pointer"
           >
             Tutup
           </button>
           <button
             type="button"
             onClick={handlePrint}
-            className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
+            className="px-5 py-2 rounded-full bg-[#1E8E3E] hover:bg-[#167330] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 active:scale-95 transition shadow-2xs cursor-pointer"
           >
-            <Printer className="w-4 h-4" />
+            <Printer className="w-3.5 h-3.5" />
             <span>Cetak Struk ({paperSize})</span>
           </button>
         </div>

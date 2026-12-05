@@ -18,55 +18,53 @@ export default function Navbar() {
   const isHolidayClosed = !storeStatusInfo.isOpen && Boolean(storeStatusInfo.holidayReason);
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100">
-      <div className="max-w-6xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
-        {/* Kiri: Logo & Nama Kafe Dinamis */}
-        <div className="flex items-center gap-3 min-w-0">
+    <header className="bg-emerald-100/75 border-b border-emerald-200/50">
+      <div className="max-w-lg mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+        {/* Kiri: Logo & Nama Kafe + Meja */}
+        <div className="flex items-center gap-2.5 min-w-0">
           {settings.logoUrl ? (
             <img
               src={settings.logoUrl}
               alt={settings.cafeName}
-              className="w-10 h-10 rounded-2xl object-cover border border-slate-200 shrink-0"
+              className="w-9 h-9 rounded-xl object-cover border border-white/80 shrink-0"
             />
           ) : (
-            <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-              <Coffee className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Coffee className="w-4 h-4" />
             </div>
           )}
 
           <div className="min-w-0">
-            <span className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight truncate block">
+            <span className="font-semibold text-[13px] text-slate-900 tracking-tight truncate block">
               {settings.cafeName}
             </span>
 
             {customer && (
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 flex-wrap">
-                <span className="inline-flex items-center gap-1 font-extrabold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">
-                  <MapPin className="w-3 h-3 text-rose-500" />
+              <div className="flex items-center gap-1 text-[11px] text-slate-600 mt-0.5">
+                <MapPin className="w-3 h-3 text-emerald-700 shrink-0" />
+                <span className="font-medium text-emerald-800">
                   Meja #{customer.tableNumber}
                 </span>
-                <span>•</span>
-                <span className="font-semibold text-slate-700 truncate max-w-[120px] sm:max-w-none">
-                  {customer.name}
-                </span>
+                <span className="text-slate-400">•</span>
+                <span className="truncate max-w-[110px]">{customer.name}</span>
                 <button
                   type="button"
                   onClick={clearCustomerSession}
                   aria-label="Ubah Nama atau Meja"
-                  className="text-slate-400 hover:text-emerald-600 p-0.5 transition cursor-pointer"
+                  className="text-slate-500 hover:text-emerald-700 p-0.5 transition cursor-pointer"
                 >
-                  <Pencil className="w-3 h-3" />
+                  <Pencil className="w-2.5 h-2.5" />
                 </button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Kanan: Status Toko + Ikon Keranjang Berwarna */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Kanan: Status Toko + Ikon Keranjang */}
+        <div className="flex items-center gap-2 shrink-0">
           {!storeStatusInfo.isOpen && (
             <span
-              className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                 isHolidayClosed
                   ? 'bg-amber-50 border-amber-200 text-amber-800'
                   : 'bg-rose-50 border-rose-200 text-rose-700'
@@ -89,11 +87,11 @@ export default function Navbar() {
           <Link
             href="/cart"
             aria-label="Buka Keranjang"
-            className="group relative p-1.5 text-emerald-600 hover:text-emerald-700 transition-transform hover:scale-110 active:scale-95 shrink-0"
+            className="relative p-1.5 rounded-full bg-white/80 hover:bg-white text-slate-800 transition shrink-0"
           >
-            <ShoppingCart className="w-6 h-6 stroke-[2.25]" />
+            <ShoppingCart className="w-4 h-4" />
             {totalQty > 0 && (
-              <span className="absolute -top-1 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold min-w-5 h-5 px-1 rounded-full flex items-center justify-center ring-2 ring-white shadow-2xs">
+              <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-semibold min-w-4 h-4 px-1 rounded-full flex items-center justify-center">
                 {totalQty}
               </span>
             )}

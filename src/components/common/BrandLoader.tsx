@@ -135,16 +135,16 @@ export default function BrandLoader({
   const currentSlide = slides[activeIndex % slidesCount] || slides[0];
 
   return (
-    <div className="min-h-screen fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-white to-emerald-50/70 px-6 overflow-hidden">
+    <div className="min-h-screen fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/40 backdrop-blur-[2px] px-6 overflow-hidden">
       {/* Ambient Glow Halus */}
-      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-emerald-200/35 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-amber-200/35 blur-3xl" />
+      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-amber-400/20 blur-3xl" />
 
       <div className="relative flex flex-col items-center text-center max-w-xs w-full">
         {/* Cincin Orbit + Ikon Bergantian Cepat */}
         <div className="relative w-24 h-24 flex items-center justify-center mb-5">
           <div className="absolute inset-0 rounded-full border-2 border-dashed border-emerald-300/80 animate-[spin_8s_linear_infinite]" />
-          <div className="absolute inset-1.5 rounded-full border-2 border-transparent border-t-emerald-600 border-r-amber-500 animate-spin" />
+          <div className="absolute inset-1.5 rounded-full border-2 border-transparent border-t-emerald-400 border-r-amber-400 animate-spin" />
 
           <div className="relative w-16 h-16 rounded-2xl bg-white shadow-md border border-slate-100 flex items-center justify-center overflow-hidden p-1.5">
             {currentSlide?.type === 'logo' ? (
@@ -173,18 +173,20 @@ export default function BrandLoader({
         </div>
 
         {/* Nama Kafe */}
-        <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
+        <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-white drop-shadow">
           {storeName}
         </h2>
 
         {/* Label Kategori Aktif + Subjudul */}
         <div className="mt-1.5 flex flex-col items-center gap-1">
           {currentSlide && (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/70 text-[11px] font-extrabold text-emerald-700">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-950/75 border border-emerald-300/40 text-[11px] font-extrabold text-emerald-200">
               {currentSlide.label}
             </span>
           )}
-          <p className="text-xs font-medium text-slate-500">{subtitle}</p>
+          <p className="text-xs font-medium text-slate-200 drop-shadow">
+            {subtitle}
+          </p>
         </div>
 
         {/* Indikator Titik */}
@@ -194,8 +196,8 @@ export default function BrandLoader({
               key={idx}
               className={`h-1.5 rounded-full transition-all duration-150 ${
                 idx === activeIndex % slidesCount
-                  ? 'w-5 bg-emerald-600'
-                  : 'w-1.5 bg-slate-300'
+                  ? 'w-5 bg-emerald-400'
+                  : 'w-1.5 bg-white/40'
               }`}
             />
           ))}

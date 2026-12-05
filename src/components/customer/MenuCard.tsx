@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { MenuItem } from '@/types/cafe';
-import { Star, Clock, Plus, Flame, Award, Sparkles } from 'lucide-react';
+import { useCafe } from '@/context/CafeContext';
+import { Star, Plus } from 'lucide-react';
 
 interface MenuCardProps {
   item: MenuItem;
@@ -11,12 +12,19 @@ interface MenuCardProps {
 
 export default function MenuCard({ item }: MenuCardProps) {
   const router = useRouter();
+  const { orders } = useCafe();
 
-  const badgeStyle = {
-    'Best Seller': { bg: 'bg-amber-500', icon: Flame },
-    'Chef Pick': { bg: 'bg-rose-500', icon: Award },
-    New: { bg: 'bg-emerald-600', icon: Sparkles },
-  };
+  const soldCount = useMemo(() => {
+    let total = 0;
+    orders.forEach((order) => {
+      order.items.forEach((ci) => {
+        if (ci.menu.id === item.id) {
+          total += ci.qty;
+        }
+      });
+    });
+    return Math.max(total, item.reviewsCount);
+  }, [orders, item.id, item.reviewsCount]);
 
   const handleOpenDetail = () => {
     if (!item.available) return;
@@ -26,90 +34,84 @@ export default function MenuCard({ item }: MenuCardProps) {
   return (
     <div
       onClick={handleOpenDetail}
-      className={`group bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 overflow-hidden flex flex-col justify-between transition-all duration-200 ${
+      className={`group bg-white rounded-xl border border-slate-200/80 overflow-hidden flex flex-col justify-between transition-all ${
         !item.available
-          ? 'opacity-60 grayscale cursor-not-allowed'
-          : 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md hover:border-emerald-400'
+          ? 'opacity-65 cursor-not-allowed'
+          : 'cursor-pointer hover:border-emerald-400'
       }`}
     >
       <div>
-        {/* Foto Menu */}
-        <div className="relative h-28 sm:h-44 bg-slate-100 overflow-hidden">
+        {/* Foto Produk Rasio 1:1 */}
+        <div className="relative aspect-square bg-slate-100 overflow-hidden">
           <img
             src={item.image}
             alt={item.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
 
-          {/* Badge Atas Kiri */}
+          {/* Badge Pojok Kanan Atas Ala Referensi */}
           {item.badge && (
-            <div
-              className={`absolute top-2 left-2 ${badgeStyle[item.badge].bg} text-white text-[9px] sm:text-[11px] font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full flex items-center gap-1`}
-            >
-              {React.createElement(badgeStyle[item.badge].icon, {
-                className: 'w-2.5 h-2.5 sm:w-3 sm:h-3 fill-white',
-              })}
-              <span>{item.badge}</span>
-            </div>
+            <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-semibold">
+              {item.badge}
+            </span>
           )}
 
           {!item.available && (
-            <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-              <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-extrabold text-[10px] sm:text-xs">
-                STOK HABIS
+            <div className="absolute inset-0 bg-slate-900/50 flex items-center justify-center">
+              <span className="px-2.5 py-1 rounded-md bg-white text-slate-900 font-semibold text-[11px]">
+                Stok Habis
               </span>
             </div>
           )}
         </div>
 
-        {/* Rating Asli, Waktu, Nama & Deskripsi */}
-        <div className="p-2.5 sm:p-4">
-          <div className="flex items-center justify-between gap-1 text-[10px] sm:text-xs mb-1">
-            {item.reviewsCount > 0 ? (
-              <span className="inline-flex items-center gap-1 font-bold text-slate-700">
-                <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                {item.rating.toFixed(1)}
-                <span className="text-slate-400 font-normal">({item.reviewsCount})</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 font-bold text-slate-400">
-                <Star className="w-3 h-3 text-amber-400" />
-                Baru
-              </span>
-            )}
+        {/* Info Nama, Harga & Pill Promo */}
+        <div className="p-2.5 space-y-1">
+          <h3 className="text-xs font-normal text-slate-800 leading-snug line-clamp-2 group-hover:text-emerald-700 transition-colors">
+            <span className="inline-block px-1 py-0.2 mr-1 rounded bg-emerald-600 text-white text-[8px] font-semibold align-middle">
+              Cafe
+            </span>
+            {item.name}
+          </h3>
 
-            <span className="inline-flex items-center gap-1 text-slate-400 font-medium">
-              <Clock className="w-3 h-3 text-sky-500" />
+          <p className="text-sm font-bold text-slate-900">
+            Rp{item.price.toLocaleString('id-ID')}
+          </p>
+
+          <div className="flex items-center gap-1 flex-wrap pt-0.5">
+            <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-medium">
+              Gratis Antar
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[9px] font-medium">
               {item.prepTime}
             </span>
           </div>
-
-          <h3 className="font-bold text-slate-900 text-xs sm:text-base leading-snug line-clamp-1 group-hover:text-emerald-700 transition-colors">
-            {item.name}
-          </h3>
-          <p className="text-[10px] sm:text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-            {item.description}
-          </p>
         </div>
       </div>
 
-      {/* Harga & Tombol Hijau */}
-      <div className="px-2.5 pb-2.5 sm:px-4 sm:pb-4 pt-0.5 flex items-center justify-between gap-1.5">
-        <p className="font-extrabold text-xs sm:text-base text-slate-900">
-          Rp {item.price.toLocaleString('id-ID')}
-        </p>
+      {/* Rating, Ulasan, Terjual & Tombol + */}
+      <div className="px-2.5 pb-2.5 pt-0.5 flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1 text-[10px] text-slate-500 min-w-0 flex-wrap">
+          <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+          <span className="font-medium text-slate-700">
+            {item.reviewsCount > 0 ? item.rating.toFixed(1) : '5.0'}
+          </span>
+          <span>({item.reviewsCount})</span>
+          <span>•</span>
+          <span>{soldCount} terjual</span>
+        </div>
 
         <button
+          type="button"
           disabled={!item.available}
           onClick={(e) => {
             e.stopPropagation();
             handleOpenDetail();
           }}
           aria-label={`Pesan ${item.name}`}
-          className="w-7 h-7 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 disabled:bg-slate-200 transition shrink-0 cursor-pointer"
+          className="w-6 h-6 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center active:scale-90 disabled:bg-slate-200 transition shrink-0 cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline">Pesan</span>
+          <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>

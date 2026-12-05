@@ -161,9 +161,6 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let isMounted = true;
-    const failsafeTimer = setTimeout(() => {
-      if (isMounted) setIsHydrated(true);
-    }, 3000);
 
     const initializeStore = async () => {
       let loadedCustomer: CustomerSession | null = null;
@@ -221,54 +218,51 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
           loadedCustomer = JSON.parse(savedCustomer);
           setCustomer(loadedCustomer);
         }
+
+        const savedMenus = localStorage.getItem('cafe_menus_v2');
+        const savedOrders = localStorage.getItem('cafe_orders_v2');
+        if (savedMenus) setRawMenus(JSON.parse(savedMenus));
+        if (savedOrders) {
+          const parsedOrders: OrderWithPromo[] = JSON.parse(savedOrders);
+          setOrders(parsedOrders.map((o) => ({ ...o, orderDate: formatOrderDate(o.orderDate) })));
+        }
       } catch {
         // Abaikan error parse localStorage
+      } finally {
+        if (isMounted) setIsHydrated(true);
       }
 
-      try {
-        if (isSupabaseConfigured && supabase) {
-          await fetchSupabaseData();
-        } else {
-          const savedMenus = localStorage.getItem('cafe_menus_v2');
-          const savedOrders = localStorage.getItem('cafe_orders_v2');
-          if (savedMenus) setRawMenus(JSON.parse(savedMenus));
-          if (savedOrders) {
-            const parsedOrders: OrderWithPromo[] = JSON.parse(savedOrders);
-            setOrders(parsedOrders.map((o) => ({ ...o, orderDate: formatOrderDate(o.orderDate) })));
-          }
-        }
+      if (isSupabaseConfigured && supabase) {
+        void fetchSupabaseData();
+      }
 
-        if (loadedCustomer && isMounted) {
-          const fmtTable = loadedCustomer.tableNumber?.trim().padStart(2, '0');
+      if (loadedCustomer && isMounted) {
+        const fmtTable = loadedCustomer.tableNumber?.trim().padStart(2, '0');
+        if (
+          fmtTable &&
+          fmtTable !== '00' &&
+          loadedCustomer.name &&
+          loadedCustomer.name !== 'Mode Preview Admin'
+        ) {
+          const prev = settingsRef.current;
+          const currentOccupied = prev.occupiedTables || [];
+          const currentGuests = { ...(prev.tableGuests || {}) };
           if (
-            fmtTable &&
-            fmtTable !== '00' &&
-            loadedCustomer.name &&
-            loadedCustomer.name !== 'Mode Preview Admin'
+            !currentOccupied.includes(fmtTable) ||
+            currentGuests[fmtTable] !== loadedCustomer.name
           ) {
-            const prev = settingsRef.current;
-            const currentOccupied = prev.occupiedTables || [];
-            const currentGuests = { ...(prev.tableGuests || {}) };
-            if (
-              !currentOccupied.includes(fmtTable) ||
-              currentGuests[fmtTable] !== loadedCustomer.name
-            ) {
-              const updated: CafeSettings = {
-                ...prev,
-                occupiedTables: Array.from(new Set([...currentOccupied, fmtTable])),
-                tableGuests: { ...currentGuests, [fmtTable]: loadedCustomer.name.trim() },
-              };
-              await persistSettings(updated);
-            }
+            const updated: CafeSettings = {
+              ...prev,
+              occupiedTables: Array.from(new Set([...currentOccupied, fmtTable])),
+              tableGuests: { ...currentGuests, [fmtTable]: loadedCustomer.name.trim() },
+            };
+            void persistSettings(updated);
           }
         }
-      } finally {
-        clearTimeout(failsafeTimer);
-        if (isMounted) setIsHydrated(true);
       }
     };
 
-    initializeStore();
+    void initializeStore();
 
     if (isSupabaseConfigured && supabase) {
       const channel = supabase
@@ -280,14 +274,12 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
 
       return () => {
         isMounted = false;
-        clearTimeout(failsafeTimer);
         supabase?.removeChannel(channel);
       };
     }
 
     return () => {
       isMounted = false;
-      clearTimeout(failsafeTimer);
     };
   }, [fetchSupabaseData, persistSettings]);
 

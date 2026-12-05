@@ -23,13 +23,15 @@ import {
   Coffee,
   Save,
   RotateCcw,
-  Sparkles,
   ExternalLink,
-  Loader2,
   Palette,
   Clock,
   Users,
   TicketPercent,
+  Eye,
+  Activity,
+  UserCheck,
+  ShieldCheck,
 } from 'lucide-react';
 
 type SettingsTabKey = 'branding' | 'operations' | 'team' | 'vouchers';
@@ -54,27 +56,21 @@ export default function AdminSettingsPage() {
         key={resetVersion}
         initialSettings={settings}
         onSave={async (newSettings) => {
-          await updateSettings(newSettings);
-          if (newSettings.activeCashier) {
-            sessionStorage.setItem('cafe_admin_staff', newSettings.activeCashier);
-          }
+          // Langsung tampilkan Spinner Orbit secara instan tanpa menunggu penyimpanan selesai
           setFeedback({
             id: Date.now(),
             type: 'success',
             loadingText: 'Menyimpan Pengaturan...',
             title: 'Pengaturan Disimpan!',
             message:
-              'Identitas kafe, tampilan banner, jadwal buka & hari libur, tim shift, dan voucher berhasil diperbarui.',
+              'Identitas kafe, alamat & kontak, tampilan banner, jadwal buka & hari libur, tim shift, dan voucher berhasil diperbarui.',
           });
+          if (newSettings.activeCashier) {
+            sessionStorage.setItem('cafe_admin_staff', newSettings.activeCashier);
+          }
+          await updateSettings(newSettings);
         }}
         onReset={async () => {
-          await updateSettings({
-            ...DEFAULT_SETTINGS,
-            categories: settings.categories || DEFAULT_SETTINGS.categories,
-            occupiedTables: settings.occupiedTables || [],
-            tableGuests: settings.tableGuests || {},
-          });
-          setResetVersion((v) => v + 1);
           setFeedback({
             id: Date.now(),
             type: 'warning',
@@ -83,6 +79,13 @@ export default function AdminSettingsPage() {
             message:
               'Seluruh identitas kafe dan pengaturan aplikasi telah dikembalikan ke konfigurasi default.',
           });
+          await updateSettings({
+            ...DEFAULT_SETTINGS,
+            categories: settings.categories || DEFAULT_SETTINGS.categories,
+            occupiedTables: settings.occupiedTables || [],
+            tableGuests: settings.tableGuests || {},
+          });
+          setResetVersion((v) => v + 1);
         }}
       />
     </>
@@ -100,10 +103,24 @@ function SettingsForm({
 }) {
   const [activeTab, setActiveTab] = useState<SettingsTabKey>('branding');
 
-  // Tab 1: Branding & Teks Banner
+  // Tab 1: Branding, Profil Lokasi & Teks Banner
   const [cafeName, setCafeName] = useState(initialSettings.cafeName);
   const [posTitle, setPosTitle] = useState(initialSettings.posTitle);
   const [tagline, setTagline] = useState(initialSettings.tagline);
+  const [address, setAddress] = useState(
+    initialSettings.address ?? DEFAULT_SETTINGS.address ?? ''
+  );
+  const [whatsapp, setWhatsapp] = useState(
+    initialSettings.whatsapp ?? DEFAULT_SETTINGS.whatsapp ?? ''
+  );
+  const [instagram, setInstagram] = useState(
+    initialSettings.instagram ?? DEFAULT_SETTINGS.instagram ?? ''
+  );
+  const [facilities, setFacilities] = useState<string[]>(
+    initialSettings.facilities && initialSettings.facilities.length > 0
+      ? initialSettings.facilities
+      : DEFAULT_SETTINGS.facilities || []
+  );
   const [logoUrl, setLogoUrl] = useState(initialSettings.logoUrl);
   const [heroBanners, setHeroBanners] = useState<string[]>(initialSettings.heroBanners || []);
   const [showHeroText, setShowHeroText] = useState<boolean>(
@@ -167,6 +184,7 @@ function SettingsForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     setIsSaving(true);
     try {
       const parsedTables = Math.max(1, Math.min(100, Number(tableCount) || 15));
@@ -184,6 +202,10 @@ function SettingsForm({
         cafeName: cafeName.trim() || DEFAULT_SETTINGS.cafeName,
         posTitle: posTitle.trim() || DEFAULT_SETTINGS.posTitle,
         tagline: tagline.trim() || DEFAULT_SETTINGS.tagline,
+        address: address.trim(),
+        whatsapp: whatsapp.trim(),
+        instagram: instagram.trim(),
+        facilities,
         logoUrl,
         heroBanners,
         showHeroText,
@@ -212,6 +234,7 @@ function SettingsForm({
   };
 
   const handleResetDefault = async () => {
+    if (isSaving) return;
     const ok = window.confirm('Kembalikan pengaturan identitas aplikasi ke bawaan awal?');
     if (!ok) return;
     setIsSaving(true);
@@ -222,37 +245,51 @@ function SettingsForm({
     }
   };
 
-  const tabs: Array<{ key: SettingsTabKey; label: string; icon: React.ReactNode }> = [
+  const tabs: Array<{
+    key: SettingsTabKey;
+    label: string;
+    icon: React.ReactNode;
+    activeClass: string;
+    idleClass: string;
+  }> = [
     {
       key: 'branding',
-      label: 'Identitas & Branding',
-      icon: <Palette className="w-4 h-4" />,
+      label: 'Identitas & Profil Kafe',
+      icon: <Palette className="w-4 h-4 shrink-0" />,
+      activeClass: 'bg-[#1E8E3E] text-white shadow-2xs',
+      idleClass: 'text-slate-600 hover:text-emerald-800 hover:bg-emerald-50/80 [&_svg]:text-[#0D6E33]',
     },
     {
       key: 'operations',
       label: 'Jam Buka & Hari Libur',
-      icon: <Clock className="w-4 h-4" />,
+      icon: <Clock className="w-4 h-4 shrink-0" />,
+      activeClass: 'bg-amber-500 text-white shadow-2xs',
+      idleClass: 'text-slate-600 hover:text-amber-800 hover:bg-amber-50/80 [&_svg]:text-amber-600',
     },
     {
       key: 'team',
       label: 'Tim Shift (Kasir & Manager)',
-      icon: <Users className="w-4 h-4" />,
+      icon: <Users className="w-4 h-4 shrink-0" />,
+      activeClass: 'bg-sky-600 text-white shadow-2xs',
+      idleClass: 'text-slate-600 hover:text-sky-800 hover:bg-sky-50/80 [&_svg]:text-sky-600',
     },
     {
       key: 'vouchers',
       label: `Kode Voucher (${vouchers.filter((v) => v.active).length})`,
-      icon: <TicketPercent className="w-4 h-4" />,
+      icon: <TicketPercent className="w-4 h-4 shrink-0" />,
+      activeClass: 'bg-violet-600 text-white shadow-2xs',
+      idleClass: 'text-slate-600 hover:text-violet-800 hover:bg-violet-50/80 [&_svg]:text-violet-600',
     },
   ];
 
   return (
-    <div className="space-y-5 pb-8">
-      {/* Live Preview Ringkas */}
+    <div className="space-y-4 sm:space-y-5 pb-10">
+      {/* Live Preview Ringkas (Full Ikon Lucide Tanpa Emoji) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <Link
           href="/?preview=admin"
           target="_blank"
-          className="group bg-white rounded-3xl border border-slate-200/80 hover:border-emerald-400 p-4 flex items-center justify-between gap-3.5 shadow-2xs transition"
+          className="group bg-white/95 rounded-3xl border border-slate-200/85 hover:border-[#1E8E3E] p-4 flex items-center justify-between gap-3.5 shadow-2xs transition"
         >
           <div className="flex items-center gap-3.5 min-w-0">
             {logoUrl ? (
@@ -262,26 +299,36 @@ function SettingsForm({
                 className="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0"
               />
             ) : (
-              <div className="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-[#0D6E33] flex items-center justify-center shrink-0">
                 <Coffee className="w-5 h-5" />
               </div>
             )}
-            <div className="min-w-0">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                Preview Pelanggan • {openTime}–{closeTime} WIB
-              </span>
-              <h3 className="font-extrabold text-slate-900 text-sm truncate mt-1">
-                {cafeName || 'Nama Kafe'}
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
+                  <Eye className="w-3 h-3 text-[#0D6E33]" />
+                  <span>Preview Pelanggan</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 rounded-full">
+                  <Clock className="w-3 h-3 text-amber-600" />
+                  <span>
+                    {openTime}–{closeTime} WIB
+                  </span>
+                </span>
+              </div>
+              <h3 className="font-semibold text-slate-900 text-sm truncate flex items-center gap-1.5">
+                <Coffee className="w-3.5 h-3.5 text-[#0D6E33] shrink-0" />
+                <span>{cafeName || 'Nama Kafe'}</span>
               </h3>
             </div>
           </div>
 
-          <span className="w-8 h-8 rounded-xl bg-emerald-50 group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
+          <span className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200/70 group-hover:bg-[#1E8E3E] text-[#0D6E33] group-hover:text-white flex items-center justify-center shrink-0 transition">
             <ExternalLink className="w-4 h-4" />
           </span>
         </Link>
 
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-4 flex items-center gap-3.5 shadow-2xs">
+        <div className="bg-white/95 rounded-3xl border border-slate-200/85 p-4 flex items-center gap-3.5 shadow-2xs">
           {logoUrl ? (
             <img
               src={logoUrl}
@@ -289,24 +336,31 @@ function SettingsForm({
               className="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0"
             />
           ) : (
-            <div className="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200/80 text-sky-600 flex items-center justify-center shrink-0">
               <Store className="w-5 h-5" />
             </div>
           )}
-          <div className="min-w-0">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">
-              Shift Aktif Sekarang
+          <div className="min-w-0 space-y-1">
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-sky-700 bg-sky-50 border border-sky-200/70 px-2.5 py-0.5 rounded-full">
+              <Activity className="w-3 h-3 text-sky-600" />
+              <span>Shift Aktif Sekarang</span>
             </span>
-            <div className="flex items-center gap-1 mt-1">
-              <h3 className="font-extrabold text-slate-900 text-sm truncate">
-                {posTitle || 'Nama Sistem POS'}
-              </h3>
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
+            <h3 className="font-semibold text-slate-900 text-sm truncate flex items-center gap-1.5">
+              <Store className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+              <span>{posTitle || 'Nama Sistem POS'}</span>
+            </h3>
+            <div className="flex items-center gap-2 flex-wrap text-xs font-normal text-slate-600">
+              <span className="inline-flex items-center gap-1">
+                <UserCheck className="w-3.5 h-3.5 text-[#0D6E33] shrink-0" />
+                <span>Kasir:</span>
+                <span className="font-medium text-slate-800">{activeCashier}</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <span>Manager:</span>
+                <span className="font-medium text-slate-800">{activeManager}</span>
+              </span>
             </div>
-            <p className="text-xs text-slate-500 truncate">
-              Kasir: <strong className="text-slate-700">{activeCashier}</strong> • Manager:{' '}
-              <strong className="text-slate-700">{activeManager}</strong>
-            </p>
           </div>
         </div>
       </div>
@@ -314,10 +368,10 @@ function SettingsForm({
       {/* Form Bertab */}
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-6"
+        className="bg-white rounded-3xl border border-slate-200/85 p-4 sm:p-6 shadow-2xs space-y-6"
       >
-        {/* Navigasi Tab */}
-        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/60">
+        {/* Navigasi Tab dengan Warna Berbeda */}
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-3xl bg-slate-100/90 border border-slate-200/60">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
             return (
@@ -325,10 +379,8 @@ function SettingsForm({
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex-1 min-w-[150px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
-                  isActive
-                    ? 'bg-white text-emerald-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                className={`flex-1 min-w-[155px] px-4 py-2.5 rounded-full text-xs font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+                  isActive ? tab.activeClass : tab.idleClass
                 }`}
               >
                 {tab.icon}
@@ -348,6 +400,14 @@ function SettingsForm({
               setPosTitle={setPosTitle}
               tagline={tagline}
               setTagline={setTagline}
+              address={address}
+              setAddress={setAddress}
+              whatsapp={whatsapp}
+              setWhatsapp={setWhatsapp}
+              instagram={instagram}
+              setInstagram={setInstagram}
+              facilities={facilities}
+              setFacilities={setFacilities}
               wifiPassword={wifiPassword}
               setWifiPassword={setWifiPassword}
               logoUrl={logoUrl}
@@ -413,7 +473,7 @@ function SettingsForm({
             type="button"
             disabled={isSaving}
             onClick={handleResetDefault}
-            className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
+            className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200/80 disabled:opacity-60 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Bawaan</span>
@@ -422,19 +482,10 @@ function SettingsForm({
           <button
             type="submit"
             disabled={isSaving}
-            className="ml-auto px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-70 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
+            className="ml-auto px-6 py-2.5 rounded-full bg-[#1E8E3E] hover:bg-[#167330] disabled:opacity-70 text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2 active:scale-95 transition shadow-2xs cursor-pointer"
           >
-            {isSaving ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Menyimpan...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                <span>Simpan Pengaturan</span>
-              </>
-            )}
+            <Save className="w-4 h-4" />
+            <span>Simpan Pengaturan</span>
           </button>
         </div>
       </form>

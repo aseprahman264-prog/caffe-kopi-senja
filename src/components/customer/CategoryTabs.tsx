@@ -36,34 +36,34 @@ const COLOR_MAP: Record<
   { bgColor: string; iconColor: string; activeRing: string }
 > = {
   amber: {
-    bgColor: 'bg-amber-100',
+    bgColor: 'bg-amber-50 border border-amber-200/70',
     iconColor: 'text-amber-600',
-    activeRing: 'ring-2 ring-amber-500 bg-amber-500 text-white',
+    activeRing: 'bg-amber-500 text-white',
   },
   emerald: {
-    bgColor: 'bg-emerald-100',
+    bgColor: 'bg-emerald-50 border border-emerald-200/70',
     iconColor: 'text-emerald-600',
-    activeRing: 'ring-2 ring-emerald-500 bg-emerald-600 text-white',
+    activeRing: 'bg-emerald-600 text-white',
   },
   sky: {
-    bgColor: 'bg-sky-100',
+    bgColor: 'bg-sky-50 border border-sky-200/70',
     iconColor: 'text-sky-600',
-    activeRing: 'ring-2 ring-sky-500 bg-sky-600 text-white',
+    activeRing: 'bg-sky-600 text-white',
   },
   rose: {
-    bgColor: 'bg-rose-100',
+    bgColor: 'bg-rose-50 border border-rose-200/70',
     iconColor: 'text-rose-600',
-    activeRing: 'ring-2 ring-rose-500 bg-rose-600 text-white',
+    activeRing: 'bg-rose-600 text-white',
   },
   violet: {
-    bgColor: 'bg-violet-100',
+    bgColor: 'bg-violet-50 border border-violet-200/70',
     iconColor: 'text-violet-600',
-    activeRing: 'ring-2 ring-violet-500 bg-violet-600 text-white',
+    activeRing: 'bg-violet-600 text-white',
   },
   teal: {
-    bgColor: 'bg-teal-100',
+    bgColor: 'bg-teal-50 border border-teal-200/70',
     iconColor: 'text-teal-600',
-    activeRing: 'ring-2 ring-teal-500 bg-teal-600 text-white',
+    activeRing: 'bg-teal-600 text-white',
   },
 };
 
@@ -79,9 +79,9 @@ export default function CategoryTabs({ selected, onSelect }: CategoryTabsProps) 
       id: 'All',
       label: 'Semua',
       icon: LayoutGrid,
-      bgColor: 'bg-violet-100',
-      iconColor: 'text-violet-600',
-      activeRing: 'ring-2 ring-violet-500 bg-violet-600 text-white',
+      bgColor: 'bg-emerald-50 border border-emerald-200/70',
+      iconColor: 'text-emerald-600',
+      activeRing: 'bg-emerald-600 text-white',
     },
     ...dynamicCategories.map((cat) => {
       const colors = COLOR_MAP[cat.colorTheme] || COLOR_MAP.amber;
@@ -97,38 +97,34 @@ export default function CategoryTabs({ selected, onSelect }: CategoryTabsProps) 
   ];
 
   return (
-    <div className="w-full overflow-x-auto py-1">
-      <div className="mx-auto w-fit max-w-full flex items-center justify-start sm:justify-center sm:flex-wrap gap-3 sm:gap-5 px-1">
-        {allItems.map((cat) => {
-          const Icon = cat.icon;
-          const isActive = selected === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onSelect(cat.id)}
-              className="flex flex-col items-center justify-center group active:scale-90 transition-transform shrink-0 w-16 sm:w-20 cursor-pointer"
+    <div className="grid grid-cols-5 gap-1.5 py-0.5">
+      {allItems.map((cat) => {
+        const Icon = cat.icon;
+        const isActive = selected === cat.id;
+        return (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => onSelect(cat.id)}
+            className="flex flex-col items-center justify-center group active:scale-95 transition-transform cursor-pointer py-1"
+          >
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                isActive ? cat.activeRing : `${cat.bgColor} ${cat.iconColor}`
+              }`}
             >
-              <div
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center transition-all ${
-                  isActive
-                    ? `${cat.activeRing} shadow-sm`
-                    : `${cat.bgColor} ${cat.iconColor} group-hover:scale-105`
-                }`}
-              >
-                <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span
-                className={`mt-1.5 text-[11px] sm:text-xs font-bold tracking-tight text-center w-full truncate ${
-                  isActive ? 'text-slate-900' : 'text-slate-500'
-                }`}
-              >
-                {cat.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+              <Icon className="w-4 h-4" />
+            </div>
+            <span
+              className={`mt-1 text-[10px] text-center w-full truncate ${
+                isActive ? 'font-semibold text-emerald-700' : 'font-medium text-slate-600'
+              }`}
+            >
+              {cat.label}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

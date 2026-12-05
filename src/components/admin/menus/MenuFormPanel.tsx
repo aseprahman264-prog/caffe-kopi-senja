@@ -20,6 +20,7 @@ import {
   ImagePlus,
   SlidersHorizontal,
   Star,
+  UtensilsCrossed,
 } from 'lucide-react';
 
 interface MenuFormPanelProps {
@@ -308,22 +309,28 @@ export default function MenuFormPanel({
   };
 
   return (
-    <div className="bg-white rounded-3xl border-2 border-emerald-500 p-5 sm:p-6 shadow-md space-y-5">
+    <div className="bg-white rounded-3xl border border-emerald-200 p-5 sm:p-6 shadow-sm space-y-5">
       <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-        <div>
-          <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-            {editingMenu ? `Edit Menu: ${editingMenu.name}` : 'Tambah Menu Kafe Baru'}
-          </h2>
-          <p className="text-xs text-slate-400">
-            Upload hingga 5 foto galeri, atur varian pilihan, dan topping tambahan
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
+            <UtensilsCrossed className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+              {editingMenu ? `Edit Menu: ${editingMenu.name}` : 'Tambah Menu Kafe Baru'}
+            </h2>
+            <p className="text-xs text-slate-500 font-normal">
+              Upload hingga 5 foto galeri, atur varian pilihan, dan topping tambahan
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+          aria-label="Tutup form menu"
+          className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-600 flex items-center justify-center transition cursor-pointer"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
@@ -332,7 +339,7 @@ export default function MenuFormPanel({
           {/* Kolom Kiri: Multi-Foto Galeri Menu */}
           <div className="lg:col-span-5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
                 <ImagePlus className="w-3.5 h-3.5 text-sky-600" />
                 Galeri Foto Menu ({menuImages.length}/5)
               </label>
@@ -340,7 +347,7 @@ export default function MenuFormPanel({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1 rounded-full inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" /> Tambah Foto
                 </button>
@@ -359,15 +366,15 @@ export default function MenuFormPanel({
             {menuImages.length === 0 ? (
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/40 transition h-52 flex flex-col items-center justify-center text-center p-4"
+                className="cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#1E8E3E] bg-slate-50/80 hover:bg-emerald-50/40 transition h-52 flex flex-col items-center justify-center text-center p-4"
               >
-                <div className="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center mx-auto mb-2">
+                <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200/70 text-sky-600 flex items-center justify-center mx-auto mb-2">
                   <UploadCloud className="w-6 h-6" />
                 </div>
-                <p className="text-xs font-extrabold text-slate-800">
+                <p className="text-xs font-semibold text-slate-800">
                   Klik untuk Upload Foto Menu (Bisa Pilih Banyak)
                 </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-400 font-normal mt-0.5">
                   Maksimal 5 foto • Foto pertama otomatis jadi Cover Utama
                 </p>
               </div>
@@ -379,14 +386,14 @@ export default function MenuFormPanel({
                     alt="Cover Menu"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold inline-flex items-center gap-1 shadow-xs">
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-[#1E8E3E] text-white text-[10px] font-medium inline-flex items-center gap-1 shadow-2xs">
                     <Star className="w-3 h-3 fill-white" /> Cover Utama
                   </span>
                   <button
                     type="button"
                     onClick={() => removePhotoAt(0)}
                     aria-label="Hapus foto utama"
-                    className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-xs hover:bg-rose-700 cursor-pointer"
+                    className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-2xs hover:bg-rose-700 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -397,7 +404,7 @@ export default function MenuFormPanel({
                     <div
                       key={idx}
                       className={`relative group aspect-square rounded-xl overflow-hidden border-2 ${
-                        idx === 0 ? 'border-emerald-500' : 'border-slate-200'
+                        idx === 0 ? 'border-[#1E8E3E]' : 'border-slate-200'
                       }`}
                     >
                       <img
@@ -426,42 +433,42 @@ export default function MenuFormPanel({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="aspect-square rounded-xl border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/40 flex flex-col items-center justify-center text-slate-400 hover:text-emerald-600 transition cursor-pointer"
+                      className="aspect-square rounded-xl border-2 border-dashed border-slate-300 hover:border-[#1E8E3E] bg-slate-50 hover:bg-emerald-50/40 flex flex-col items-center justify-center text-slate-400 hover:text-emerald-700 transition cursor-pointer"
                       title="Tambah foto lagi"
                     >
                       <Plus className="w-4 h-4" />
-                      <span className="text-[9px] font-bold mt-0.5">Foto</span>
+                      <span className="text-[9px] font-medium mt-0.5">Foto</span>
                     </button>
                   )}
                 </div>
 
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-slate-400 font-normal">
                   Tip: Klik thumbnail mana saja untuk menjadikannya Cover Utama.
                 </p>
               </div>
             )}
 
             {uploadError && (
-              <p className="text-[11px] font-bold text-rose-600">{uploadError}</p>
+              <p className="text-[11px] font-medium text-rose-600">{uploadError}</p>
             )}
           </div>
 
           {/* Kolom Kanan: Info Dasar Menu */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-slate-700">Nama Menu</label>
+              <label className="text-xs font-medium text-slate-700">Nama Menu</label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Contoh: Es Kopi Klepon Pandan"
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
+                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#1E8E3E] focus:bg-white"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700">Harga (Rp)</label>
+              <label className="text-xs font-medium text-slate-700">Harga (Rp)</label>
               <input
                 type="number"
                 required
@@ -470,16 +477,16 @@ export default function MenuFormPanel({
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="25000"
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold focus:outline-none focus:border-emerald-500 focus:bg-white"
+                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#1E8E3E] focus:bg-white"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700">Kategori</label>
+              <label className="text-xs font-medium text-slate-700">Kategori</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as Category)}
-                className="w-full mt-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold focus:outline-none focus:border-emerald-500 focus:bg-white"
+                className="w-full mt-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#1E8E3E] focus:bg-white"
               >
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -490,19 +497,19 @@ export default function MenuFormPanel({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-slate-700">Deskripsi Menu</label>
+              <label className="text-xs font-medium text-slate-700">Deskripsi Menu</label>
               <textarea
                 rows={2}
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Jelaskan komposisi dan cita rasa menu ini..."
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-500 focus:bg-white"
+                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-normal text-slate-800 focus:outline-none focus:border-[#1E8E3E] focus:bg-white"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+              <label className="text-xs font-medium text-slate-700 flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-amber-500" /> Estimasi Penyajian
               </label>
               <input
@@ -510,18 +517,18 @@ export default function MenuFormPanel({
                 value={prepTime}
                 onChange={(e) => setPrepTime(e.target.value)}
                 placeholder="5 mnt"
-                className="w-full mt-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
+                className="w-full mt-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#1E8E3E] focus:bg-white"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+              <label className="text-xs font-medium text-slate-700 flex items-center gap-1">
                 <Tag className="w-3.5 h-3.5 text-violet-500" /> Label Sorotan
               </label>
               <select
                 value={badge}
                 onChange={(e) => setBadge(e.target.value as 'Best Seller' | 'Chef Pick' | 'New' | '')}
-                className="w-full mt-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold focus:outline-none focus:border-emerald-500 focus:bg-white"
+                className="w-full mt-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#1E8E3E] focus:bg-white"
               >
                 <option value="">Tanpa Label</option>
                 <option value="Best Seller">Best Seller</option>
@@ -533,17 +540,17 @@ export default function MenuFormPanel({
         </div>
 
         {/* Bagian Kustomisasi Opsi & Topping */}
-        <div className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-4 sm:p-5 space-y-5">
+        <div className="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-4 sm:p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-3">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200/70 text-sky-600 flex items-center justify-center">
                 <SlidersHorizontal className="w-4 h-4" />
               </span>
               <div>
-                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900">
+                <h3 className="text-xs sm:text-sm font-semibold text-slate-900">
                   Kustomisasi Pilihan & Tambahan (Tampil di Halaman Pelanggan)
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 font-normal">
                   Admin bebas menambah grup pilihan & topping berbayar
                 </p>
               </div>
@@ -553,14 +560,14 @@ export default function MenuFormPanel({
               <button
                 type="button"
                 onClick={applyDrinkPreset}
-                className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-medium cursor-pointer"
               >
                 Template Minuman
               </button>
               <button
                 type="button"
                 onClick={applyFoodPreset}
-                className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[11px] font-medium cursor-pointer"
               >
                 Template Makanan
               </button>
@@ -571,13 +578,13 @@ export default function MenuFormPanel({
             {/* Grup Pilihan Varian */}
             <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-slate-800">
+                <span className="text-xs font-semibold text-slate-800">
                   1. Grup Pilihan Varian ({optionGroups.length})
                 </span>
                 <button
                   type="button"
                   onClick={addOptionGroup}
-                  className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" /> Grup Pilihan
                 </button>
@@ -592,7 +599,7 @@ export default function MenuFormPanel({
                   {optionGroups.map((grp) => (
                     <div
                       key={grp.id}
-                      className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5"
+                      className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2.5"
                     >
                       <div className="flex items-center gap-2">
                         <input
@@ -600,12 +607,12 @@ export default function MenuFormPanel({
                           value={grp.title}
                           onChange={(e) => updateGroupTitle(grp.id, e.target.value)}
                           placeholder="Judul Grup (misal: Ukuran Cup)"
-                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-extrabold text-slate-900 focus:outline-none focus:border-sky-500"
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
                         />
                         <button
                           type="button"
                           onClick={() => removeOptionGroup(grp.id)}
-                          className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                          className="p-1.5 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
                           aria-label="Hapus Grup"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -616,7 +623,7 @@ export default function MenuFormPanel({
                         {grp.choices.map((ch) => (
                           <span
                             key={ch}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-700"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-medium text-slate-700"
                           >
                             {ch}
                             <button
@@ -652,7 +659,7 @@ export default function MenuFormPanel({
                         <button
                           type="button"
                           onClick={() => addChoiceToGroup(grp.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-medium cursor-pointer"
                         >
                           Tambah
                         </button>
@@ -666,13 +673,13 @@ export default function MenuFormPanel({
             {/* Tambahan / Extra Topping */}
             <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-slate-800">
+                <span className="text-xs font-semibold text-slate-800">
                   2. Tambahan / Extra Topping ({customAddons.length})
                 </span>
                 <button
                   type="button"
                   onClick={addAddonRow}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1 rounded-full bg-[#1E8E3E] hover:bg-[#167330] text-white text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" /> Tambahan
                 </button>
@@ -691,10 +698,10 @@ export default function MenuFormPanel({
                         value={addon.name}
                         onChange={(e) => updateAddonRow(idx, 'name', e.target.value)}
                         placeholder="Nama tambahan (misal: Boba)"
-                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
+                        className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1E8E3E] focus:bg-white"
                       />
                       <div className="relative w-28 shrink-0">
-                        <span className="text-[10px] font-bold text-slate-400 absolute left-2 top-1/2 -translate-y-1/2">
+                        <span className="text-[10px] font-medium text-slate-400 absolute left-2 top-1/2 -translate-y-1/2">
                           Rp
                         </span>
                         <input
@@ -703,13 +710,13 @@ export default function MenuFormPanel({
                           step={500}
                           value={addon.price}
                           onChange={(e) => updateAddonRow(idx, 'price', e.target.value)}
-                          className="w-full pl-7 pr-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-bold text-right focus:outline-none focus:border-emerald-500 focus:bg-white"
+                          className="w-full pl-7 pr-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-right text-slate-900 focus:outline-none focus:border-[#1E8E3E] focus:bg-white"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={() => removeAddonRow(idx)}
-                        className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer shrink-0"
+                        className="p-1.5 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer shrink-0"
                         aria-label="Hapus Tambahan"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -729,9 +736,9 @@ export default function MenuFormPanel({
               type="checkbox"
               checked={available}
               onChange={(e) => setAvailable(e.target.checked)}
-              className="w-4 h-4 accent-emerald-600 rounded"
+              className="w-4 h-4 accent-[#1E8E3E] rounded"
             />
-            <span className="text-xs sm:text-sm font-bold text-slate-700">
+            <span className="text-xs sm:text-sm font-medium text-slate-700">
               Menu langsung tersedia (Ready)
             </span>
           </label>
@@ -740,13 +747,13 @@ export default function MenuFormPanel({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-medium cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+              className="px-5 py-2 rounded-full bg-[#1E8E3E] hover:bg-[#167330] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 active:scale-95 transition shadow-2xs cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>{editingMenu ? 'Simpan Perubahan' : 'Simpan Menu'}</span>

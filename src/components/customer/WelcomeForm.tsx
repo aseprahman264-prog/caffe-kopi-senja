@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useCafe } from '@/context/CafeContext';
+import BrandLoader from '@/components/common/BrandLoader';
 import {
   Coffee,
   User,
@@ -38,6 +39,16 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
   const [name, setName] = useState('');
   const [manualTable, setManualTable] = useState('');
   const [activeTrackStep, setActiveTrackStep] = useState(0);
+  const [activeVoucherIdx, setActiveVoucherIdx] = useState(0);
+  const [isEnteringMenu, setIsEnteringMenu] = useState(false);
+
+  const enterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (enterTimerRef.current) clearTimeout(enterTimerRef.current);
+    };
+  }, []);
 
   // Animasi looping otomatis untuk Alur Pemesanan (Step 0 -> 1 -> 2 -> ulang)
   useEffect(() => {
@@ -46,6 +57,23 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     }, 1800);
     return () => clearInterval(timer);
   }, []);
+
+  const activeVouchers = useMemo(() => {
+    return (settings.vouchers || []).filter((v) => v.active);
+  }, [settings.vouchers]);
+
+  // Auto-slide jika voucher aktif lebih dari 1
+  useEffect(() => {
+    if (activeVouchers.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveVoucherIdx((prev) => (prev + 1) % activeVouchers.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [activeVouchers.length]);
+
+  const safeVoucherIdx =
+    activeVouchers.length > 0 ? activeVoucherIdx % activeVouchers.length : 0;
+  const currentVoucher = activeVouchers[safeVoucherIdx];
 
   const isLockedByQr = Boolean(initialTable);
   const activeTable = isLockedByQr ? initialTable : manualTable;
@@ -86,10 +114,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     return map;
   }, [orders, settings.occupiedTables, settings.tableGuests]);
 
-  const activePromoVoucher = useMemo(() => {
-    return (settings.vouchers || []).find((v) => v.active);
-  }, [settings.vouchers]);
-
   const formattedSelectedTable = activeTable ? activeTable.trim().padStart(2, '0') : '';
   const selectedTableOccupant = formattedSelectedTable
     ? occupiedMap[formattedSelectedTable]
@@ -97,13 +121,25 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!storeStatusInfo.isOpen) return;
+    if (!storeStatusInfo.isOpen || isEnteringMenu) return;
     if (!name.trim() || !activeTable.trim()) return;
-    saveCustomerSession({
-      name: name.trim(),
-      tableNumber: activeTable.trim().padStart(2, '0'),
-    });
+
+    const cleanName = name.trim();
+    const formattedTable = activeTable.trim().padStart(2, '0');
+
+    setIsEnteringMenu(true);
+
+    enterTimerRef.current = setTimeout(() => {
+      void saveCustomerSession({
+        name: cleanName,
+        tableNumber: formattedTable,
+      });
+    }, 550);
   };
+
+  if (isEnteringMenu) {
+    return <BrandLoader subtitle="Menyiapkan daftar menu..." />;
+  }
 
   const isHolidayClosed = !storeStatusInfo.isOpen && Boolean(storeStatusInfo.holidayReason);
 
@@ -117,7 +153,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
       idleBox: 'bg-emerald-50 border border-emerald-200 text-emerald-600',
       activeBadge: 'bg-slate-900 text-white',
       idleBadge: 'bg-emerald-600 text-white',
-      activeSub: 'text-emerald-600 font-bold',
+      activeSub: 'text-emerald-600 font-semibold',
     },
     {
       num: '2',
@@ -128,7 +164,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
       idleBox: 'bg-sky-50 border border-sky-200 text-sky-600',
       activeBadge: 'bg-slate-900 text-white',
       idleBadge: 'bg-sky-600 text-white',
-      activeSub: 'text-sky-600 font-bold',
+      activeSub: 'text-sky-600 font-semibold',
     },
     {
       num: '3',
@@ -139,7 +175,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
       idleBox: 'bg-amber-50 border border-amber-200 text-amber-600',
       activeBadge: 'bg-slate-900 text-white',
       idleBadge: 'bg-amber-500 text-white',
-      activeSub: 'text-amber-600 font-bold',
+      activeSub: 'text-amber-600 font-semibold',
     },
   ];
 
@@ -170,12 +206,12 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight truncate">
+                <span className="font-semibold text-sm sm:text-base text-slate-900 tracking-tight truncate">
                   {settings.cafeName}
                 </span>
                 <Sparkles className="w-4 h-4 text-amber-400 fill-amber-400 shrink-0" />
               </div>
-              <span className="text-[11px] text-slate-400 font-medium block truncate">
+              <span className="text-[11px] text-slate-400 font-normal block truncate">
                 {settings.tagline}
               </span>
             </div>
@@ -183,17 +219,17 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
           {/* Badge Status Buka / Libur / Tutup Real-Time */}
           {storeStatusInfo.isOpen ? (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-extrabold shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-medium shrink-0">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Kafe Buka</span>
             </div>
           ) : isHolidayClosed ? (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium shrink-0">
               <CalendarOff className="w-3.5 h-3.5 text-amber-600" />
               <span>Kafe Libur</span>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium shrink-0">
               <span className="w-2 h-2 rounded-full bg-rose-500" />
               <span>Kafe Tutup</span>
             </div>
@@ -221,18 +257,18 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </div>
               )}
 
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 text-xs font-bold">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 text-xs font-medium">
                 <Award className="w-3.5 h-3.5 text-amber-600" />
                 <span>Self-Order Digital Tanpa Antre</span>
               </div>
             </div>
 
             <div className="space-y-2">
-              <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-tight">
                 Selamat Datang di{' '}
                 <span className="text-emerald-600">{settings.cafeName}</span>
               </h1>
-              <p className="text-xs sm:text-base text-slate-500 leading-relaxed max-w-md mx-auto lg:mx-0">
+              <p className="text-xs sm:text-base font-normal text-slate-500 leading-relaxed max-w-md mx-auto lg:mx-0">
                 {isLockedByQr
                   ? `Nomor Meja #${initialTable} terdeteksi otomatis dari QR Code. Cukup masukkan namamu untuk mulai memesan.`
                   : 'Isi nama dan nomor mejamu di bawah untuk menikmati racikan kopi pilihan, minuman segar, serta hidangan hangat langsung ke mejamu.'}
@@ -246,8 +282,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   <Wifi className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-[11px] text-slate-400 font-medium">High-Speed WiFi</p>
-                  <p className="text-xs font-extrabold text-slate-800 truncate">
+                  <p className="text-[11px] text-slate-400 font-normal">High-Speed WiFi</p>
+                  <p className="text-xs font-semibold text-slate-800 truncate">
                     {settings.wifiPassword || 'Free Guest WiFi'}
                   </p>
                 </div>
@@ -258,8 +294,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                 </div>
                 <div>
-                  <p className="text-[11px] text-slate-400 font-medium">Rating Pelanggan</p>
-                  <p className="text-xs font-extrabold text-slate-800">
+                  <p className="text-[11px] text-slate-400 font-normal">Rating Pelanggan</p>
+                  <p className="text-xs font-semibold text-slate-800">
                     {cafeRatingSummary.averageRating} / 5.0 (
                     {cafeRatingSummary.totalReviews.toLocaleString('id-ID')})
                   </p>
@@ -271,15 +307,15 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   <Clock className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-[11px] text-slate-400 font-medium">Jam Operasional</p>
-                  <p className="text-xs font-extrabold text-slate-800">
+                  <p className="text-[11px] text-slate-400 font-normal">Jam Operasional</p>
+                  <p className="text-xs font-semibold text-slate-800">
                     {storeStatusInfo.scheduleLabel}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="hidden lg:flex items-center gap-2.5 text-xs text-slate-500 pt-1">
+            <div className="hidden lg:flex items-center gap-2.5 text-xs font-normal text-slate-500 pt-1">
               <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5" />
               </div>
@@ -293,19 +329,20 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
           {/* Kolom Kanan: Card Formulir Check-In Meja + Info Pendukung HP */}
           <div className="lg:col-span-6 space-y-3 max-w-md mx-auto w-full">
             <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-sm w-full space-y-4 sm:space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-                <div>
-                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+              {/* Header Registrasi Meja Centered (HP & Desktop) */}
+              <div className="flex flex-col items-center text-center border-b border-slate-100 pb-4 space-y-2">
+                <div className="w-11 h-11 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center">
+                  <UtensilsCrossed className="w-5 h-5" />
+                </div>
+                <div className="space-y-0.5">
+                  <h2 className="text-base sm:text-lg font-semibold text-slate-900">
                     Registrasi Meja
                   </h2>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs font-normal text-slate-400">
                     {isLockedByQr
                       ? 'Nomor meja terkunci otomatis sesuai QR meja'
                       : 'Lengkapi data di bawah sebelum memilih menu'}
                   </p>
-                </div>
-                <div className="w-10 h-10 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
-                  <UtensilsCrossed className="w-5 h-5" />
                 </div>
               </div>
 
@@ -324,20 +361,20 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                     <Lock className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   )}
                   <div className="text-xs leading-relaxed">
-                    <p className="font-extrabold">
+                    <p className="font-semibold">
                       {isHolidayClosed
                         ? storeStatusInfo.holidayReason
                         : 'Pemesanan Online Sedang Tutup'}
                     </p>
                     <p
-                      className={`mt-0.5 ${
+                      className={`mt-0.5 font-normal ${
                         isHolidayClosed ? 'text-amber-900' : 'text-rose-800'
                       }`}
                     >
                       {settings.closedMessage}
                     </p>
                     <p
-                      className={`text-[11px] font-bold mt-1 ${
+                      className={`text-[11px] font-medium mt-1 ${
                         isHolidayClosed ? 'text-amber-700' : 'text-rose-700'
                       }`}
                     >
@@ -347,21 +384,68 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </div>
               )}
 
-              {/* Highlight Promo Voucher Aktif */}
-              {storeStatusInfo.isOpen && activePromoVoucher && (
-                <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                      <TicketPercent className="w-3.5 h-3.5" />
+              {/* Highlight Promo Voucher Aktif (Auto-Carousel jika > 1 voucher) */}
+              {storeStatusInfo.isOpen && currentVoucher && (
+                <div className="space-y-2">
+                  {currentVoucher.imageUrl ? (
+                    <div
+                      onClick={() =>
+                        activeVouchers.length > 1 &&
+                        setActiveVoucherIdx((prev) => (prev + 1) % activeVouchers.length)
+                      }
+                      className={`max-w-[250px] sm:max-w-[280px] mx-auto rounded-2xl overflow-hidden border border-emerald-200/80 shadow-2xs ${
+                        activeVouchers.length > 1 ? 'cursor-pointer' : ''
+                      }`}
+                    >
+                      <img
+                        src={currentVoucher.imageUrl}
+                        alt={currentVoucher.description || `Promo ${currentVoucher.code}`}
+                        className="w-full h-auto object-contain block transition-opacity duration-300"
+                      />
                     </div>
-                    <p className="text-[11px] text-emerald-900 font-medium truncate">
-                      {activePromoVoucher.description ||
-                        `Gunakan kode promo untuk hemat lebih banyak!`}
-                    </p>
-                  </div>
-                  <span className="px-2 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-[10px] font-extrabold tracking-wider shrink-0">
-                    {activePromoVoucher.code}
-                  </span>
+                  ) : (
+                    <div
+                      onClick={() =>
+                        activeVouchers.length > 1 &&
+                        setActiveVoucherIdx((prev) => (prev + 1) % activeVouchers.length)
+                      }
+                      className={`rounded-2xl bg-emerald-50/80 border border-emerald-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+                        activeVouchers.length > 1 ? 'cursor-pointer' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                          <TicketPercent className="w-3.5 h-3.5" />
+                        </div>
+                        <p className="text-[11px] text-emerald-900 font-medium truncate">
+                          {currentVoucher.description ||
+                            'Gunakan kode promo untuk hemat lebih banyak!'}
+                        </p>
+                      </div>
+                      <span className="px-2 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-[10px] font-mono font-semibold tracking-wider shrink-0">
+                        {currentVoucher.code}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Indikator Dots jika voucher aktif lebih dari 1 */}
+                  {activeVouchers.length > 1 && (
+                    <div className="flex items-center justify-center gap-1.5">
+                      {activeVouchers.map((v, idx) => (
+                        <button
+                          key={v.id || v.code}
+                          type="button"
+                          aria-label={`Lihat promo ${v.code}`}
+                          onClick={() => setActiveVoucherIdx(idx)}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            safeVoucherIdx === idx
+                              ? 'w-5 bg-emerald-600'
+                              : 'w-1.5 bg-slate-300 hover:bg-slate-400'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -369,12 +453,12 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-2.5 text-amber-900">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="text-xs leading-relaxed">
-                    <p className="font-extrabold">
+                    <p className="font-semibold">
                       Meja #{formattedSelectedTable} Sedang Terisi
                     </p>
-                    <p className="text-amber-800 mt-0.5">
+                    <p className="font-normal text-amber-800 mt-0.5">
                       Meja ini sedang aktif digunakan (
-                      <strong>{selectedTableOccupant.customerName}</strong>). Jika kamu duduk
+                      <span className="font-medium">{selectedTableOccupant.customerName}</span>). Jika kamu duduk
                       bersama di meja ini, silakan lanjutkan pesan atau pilih nomor meja kosong
                       lainnya.
                     </p>
@@ -384,17 +468,17 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-emerald-600" /> Nama Pemesan
                   </label>
                   <input
                     type="text"
                     required
                     disabled={!storeStatusInfo.isOpen}
-                    placeholder="Contoh: Budi Santoso"
+                    placeholder="Contoh: Asep Rahman"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white disabled:opacity-60 transition"
+                    className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white disabled:opacity-60 transition"
                   />
                 </div>
 
@@ -405,26 +489,26 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                         <QrCode className="w-4 h-4" />
                       </div>
                       <div>
-                        <p className="text-[11px] font-bold text-emerald-700">
+                        <p className="text-[11px] font-medium text-emerald-700">
                           Terdeteksi dari QR Meja
                         </p>
-                        <p className="text-sm font-extrabold text-slate-900">
+                        <p className="text-sm font-semibold text-slate-900">
                           Meja #{initialTable}
                         </p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200">
+                    <span className="text-[10px] font-medium uppercase tracking-wider px-2.5 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200">
                       Otomatis
                     </span>
                   </div>
                 ) : (
                   <div>
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <label className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
                         <Hash className="w-3.5 h-3.5 text-sky-600" /> Nomor Meja (1 –{' '}
                         {totalTables})
                       </label>
-                      <div className="flex items-center gap-2 text-[10px] font-bold">
+                      <div className="flex items-center gap-2 text-[10px] font-medium">
                         <span className="inline-flex items-center gap-1 text-emerald-700">
                           <span className="w-2 h-2 rounded-full bg-emerald-500" /> Kosong
                         </span>
@@ -443,7 +527,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                       placeholder={`Ketik nomor meja (1–${totalTables}) atau geser pilihan`}
                       value={manualTable}
                       onChange={(e) => setManualTable(e.target.value)}
-                      className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white disabled:opacity-60 transition"
+                      className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white disabled:opacity-60 transition"
                     />
 
                     <div className="mt-2.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
@@ -459,7 +543,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                               key={num}
                               disabled={!storeStatusInfo.isOpen}
                               onClick={() => setManualTable(num)}
-                              className={`px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 disabled:opacity-60 cursor-pointer ${
+                              className={`px-3 py-2 rounded-xl text-xs font-medium border flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 disabled:opacity-60 cursor-pointer ${
                                 isSelected
                                   ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
                                   : isOccupied
@@ -479,7 +563,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                               <span>Meja {num}</span>
                               {isOccupied && (
                                 <span
-                                  className={`text-[9px] px-1.5 py-0.2 rounded-md font-extrabold ${
+                                  className={`text-[9px] px-1.5 py-0.2 rounded-md font-medium ${
                                     isSelected
                                       ? 'bg-white/20 text-white'
                                       : 'bg-rose-100 text-rose-700'
@@ -499,7 +583,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 <button
                   type="submit"
                   disabled={!storeStatusInfo.isOpen}
-                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
+                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
                 >
                   {storeStatusInfo.isOpen ? (
                     <>
@@ -520,13 +604,13 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </button>
               </form>
 
-              <div className="sm:hidden pt-3 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500">
+              <div className="sm:hidden pt-3 border-t border-slate-100 flex items-center justify-center gap-2 text-xs font-normal text-slate-500">
                 <Wifi className="w-3.5 h-3.5 text-sky-500" />
                 <span>
                   WiFi:{' '}
-                  <strong className="text-slate-700">
+                  <span className="font-medium text-slate-700">
                     {settings.wifiPassword || 'Free Guest WiFi'}
-                  </strong>
+                  </span>
                 </span>
               </div>
             </div>
@@ -537,30 +621,30 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 <div className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
                   <QrCode className="w-3.5 h-3.5" />
                 </div>
-                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">
+                <p className="text-[10px] font-semibold text-slate-800 leading-tight">
                   QRIS & Tunai
                 </p>
-                <p className="text-[9px] text-slate-400">Bayar Praktis</p>
+                <p className="text-[9px] font-normal text-slate-400">Bayar Praktis</p>
               </div>
 
               <div className="bg-white border border-slate-200/80 rounded-2xl p-2.5 text-center space-y-1 shadow-2xs">
                 <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                   <BellRing className="w-3.5 h-3.5" />
                 </div>
-                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">
+                <p className="text-[10px] font-semibold text-slate-800 leading-tight">
                   Antar ke Meja
                 </p>
-                <p className="text-[9px] text-slate-400">Tanpa Antre</p>
+                <p className="text-[9px] font-normal text-slate-400">Tanpa Antre</p>
               </div>
 
               <div className="bg-white border border-slate-200/80 rounded-2xl p-2.5 text-center space-y-1 shadow-2xs">
                 <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 </div>
-                <p className="text-[10px] font-extrabold text-slate-800 leading-tight">
+                <p className="text-[10px] font-semibold text-slate-800 leading-tight">
                   {cafeRatingSummary.averageRating} / 5.0
                 </p>
-                <p className="text-[9px] text-slate-400">
+                <p className="text-[9px] font-normal text-slate-400">
                   {cafeRatingSummary.totalReviews.toLocaleString('id-ID')} Ulasan
                 </p>
               </div>
@@ -569,8 +653,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
             {/* Live Looping Tracking Stepper Alur Pemesanan (Khusus HP) */}
             <div className="sm:hidden bg-white border border-slate-200/80 rounded-3xl p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-slate-800">Alur Pemesanan</span>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-slate-800">Alur Pemesanan</span>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
                   Cepat & Praktis
                 </span>
@@ -613,7 +697,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                           )}
                           <Icon className="w-4 h-4 relative z-10" />
                           <span
-                            className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center transition-colors duration-500 ${
+                            className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-semibold flex items-center justify-center transition-colors duration-500 ${
                               isCurrent ? step.activeBadge : step.idleBadge
                             }`}
                           >
@@ -624,15 +708,15 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                           <p
                             className={`text-[10px] leading-tight transition-colors duration-300 ${
                               isCurrent
-                                ? 'font-extrabold text-slate-900'
-                                : 'font-bold text-slate-600'
+                                ? 'font-semibold text-slate-900'
+                                : 'font-medium text-slate-600'
                             }`}
                           >
                             {step.title}
                           </p>
                           <p
                             className={`text-[9px] transition-colors duration-300 ${
-                              isCurrent ? step.activeSub : 'text-slate-400'
+                              isCurrent ? step.activeSub : 'font-normal text-slate-400'
                             }`}
                           >
                             {step.sub}
@@ -650,15 +734,15 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
       {/* Footer Info Aplikasi & Copyright Dinamis */}
       <footer className="mt-auto py-3.5 px-4 text-center space-y-1 border-t border-slate-200/70 bg-white shrink-0">
-        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-600">
+        <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-600">
           <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
           <span className="truncate">
             {settings.cafeName} • {settings.tagline}
           </span>
         </div>
-        <p className="text-[10px] text-slate-400 font-medium">
+        <p className="text-[10px] text-slate-400 font-normal">
           &copy; {CURRENT_YEAR} {settings.cafeName}. Powered by{' '}
-          <span className="font-bold text-emerald-700">{settings.posTitle}</span> — Digital
+          <span className="font-medium text-emerald-700">{settings.posTitle}</span> — Digital
           Self-Order System
         </p>
       </footer>

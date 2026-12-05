@@ -59,6 +59,10 @@ export interface CafeSettings {
   posTitle: string;
   tagline: string;
   logoUrl: string;
+  address?: string;
+  whatsapp?: string;
+  instagram?: string;
+  facilities?: string[];
   heroBanners: string[];
   showHeroText: boolean;
   heroBadge: string;
@@ -147,6 +151,15 @@ export const DEFAULT_SETTINGS: CafeSettings = {
   posTitle: 'Kopi Senja POS',
   tagline: 'Specialty Coffee & Artisan Kitchen',
   logoUrl: '',
+  address: 'Jl. Raya Cihamerang No. 88, Kec. Kabandungan, Kab. Sukabumi, Jawa Barat 43368',
+  whatsapp: '0812-3456-7890',
+  instagram: '@caffealamsunda',
+  facilities: [
+    'Free High-Speed Wi-Fi',
+    'Musholla & Toilet Bersih',
+    'Area Indoor & Outdoor',
+    'Parkir Luas',
+  ],
   heroBanners: [],
   showHeroText: true,
   heroBadge: 'Promo Hari Ini • Diskon 15% Pakai QRIS',

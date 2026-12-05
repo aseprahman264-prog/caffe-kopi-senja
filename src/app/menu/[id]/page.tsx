@@ -12,19 +12,18 @@ import {
   Minus,
   Plus,
   MessageSquarePlus,
-  Sparkles,
   Check,
   ShoppingCart,
-  Zap,
   Loader2,
-  MessageSquareQuote,
   Award,
-  Flame,
-  Utensils,
   ChevronRight,
   ChevronLeft,
   Lock,
   CalendarOff,
+  ShieldCheck,
+  Store,
+  TicketPercent,
+  Utensils,
 } from 'lucide-react';
 
 const DEFAULT_DRINK_GROUPS: MenuOptionGroup[] = [
@@ -49,7 +48,7 @@ const FOOD_ADDONS: MenuAddonOption[] = [
   { name: 'Sambal Matah / Chili Oil', price: 3000 },
 ];
 
-function MenuDetailContent() {
+export function MenuDetailContent() {
   const params = useParams();
   const router = useRouter();
   const { menus, cart, orders, customer, settings, storeStatusInfo, addToCart } = useCafe();
@@ -79,6 +78,22 @@ function MenuDetailContent() {
     return isDrink ? DRINK_ADDONS : FOOD_ADDONS;
   }, [item, isDrink]);
 
+  const activeVouchers = useMemo(
+    () => (settings.vouchers || []).filter((v) => v.active),
+    [settings.vouchers]
+  );
+
+  // Hitung total terjual/dipesan per menu dari data orders
+  const soldCountMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    orders.forEach((order) => {
+      order.items.forEach((ci) => {
+        map[ci.menu.id] = (map[ci.menu.id] || 0) + ci.qty;
+      });
+    });
+    return map;
+  }, [orders]);
+
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [qty, setQty] = useState(1);
   const [selectedChoices, setSelectedChoices] = useState<Record<string, string>>({});
@@ -90,11 +105,11 @@ function MenuDetailContent() {
 
   if (!item) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 text-center space-y-4">
-        <p className="text-slate-600 font-bold">Menu tidak ditemukan.</p>
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 text-center space-y-3">
+        <p className="text-sm font-medium text-slate-600">Menu tidak ditemukan.</p>
         <button
           onClick={() => router.push('/')}
-          className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
         >
           Kembali ke Daftar Menu
         </button>
@@ -111,6 +126,8 @@ function MenuDetailContent() {
     activePhotoIndex >= 0 && activePhotoIndex < galleryImages.length ? activePhotoIndex : 0;
   const currentPhoto = galleryImages[safePhotoIdx] || item.image;
 
+  const itemSoldCount = Math.max(soldCountMap[item.id] || 0, item.reviewsCount);
+
   const menuReviews = orders.filter(
     (o) =>
       typeof o.rating === 'number' &&
@@ -119,8 +136,8 @@ function MenuDetailContent() {
   );
 
   const pairingMenus = menus
-    .filter((m) => m.id !== item.id && m.available && m.category !== item.category)
-    .slice(0, 2);
+    .filter((m) => m.id !== item.id && m.available)
+    .slice(0, 6);
 
   const resolvedChoices = activeGroups.map((grp) => ({
     title: grp.title,
@@ -147,7 +164,8 @@ function MenuDetailContent() {
     return sum + (found ? found.price : 0);
   }, 0);
 
-  const finalPrice = (item.price + addonTotal) * qty;
+  const unitFinalPrice = item.price + addonTotal;
+  const finalPrice = unitFinalPrice * qty;
 
   const handleAddToCartOnly = () => {
     if (!canOrder) return;
@@ -179,33 +197,29 @@ function MenuDetailContent() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 pb-32">
+    <div className="min-h-screen bg-slate-100/80 text-slate-900 pb-28">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-100">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-100">
+        <div className="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => router.back()}
-              className="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 active:scale-95 transition cursor-pointer"
+              aria-label="Kembali"
+              className="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-800 active:scale-95 transition cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div>
-              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 line-clamp-1">
-                Detail Menu
-              </h1>
-              <p className="text-[11px] text-slate-400">Sesuaikan varian & tambahan selera</p>
-            </div>
+            <p className="text-[13px] font-medium text-slate-800 truncate">{item.name}</p>
           </div>
 
           <Link
             href="/cart"
             aria-label="Buka Keranjang"
-            className="relative p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200/80 active:scale-95 transition"
+            className="relative p-1.5 rounded-full hover:bg-slate-100 text-slate-800 active:scale-95 transition shrink-0"
           >
             <ShoppingCart className="w-5 h-5" />
             {totalCartQty > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold min-w-5 h-5 px-1 rounded-full flex items-center justify-center">
+              <span className="absolute -top-0.5 -right-0.5 bg-rose-600 text-white text-[10px] font-semibold min-w-4 h-4 px-1 rounded-full flex items-center justify-center">
                 {totalCartQty}
               </span>
             )}
@@ -215,24 +229,24 @@ function MenuDetailContent() {
 
       {/* Notifikasi Toast */}
       {addedToast && (
-        <div className="fixed top-16 inset-x-4 max-w-sm mx-auto z-50 bg-emerald-600 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between">
+        <div className="fixed top-14 inset-x-4 max-w-sm mx-auto z-50 bg-slate-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center justify-between">
           <span className="flex items-center gap-2">
-            <Check className="w-4 h-4" /> Berhasil masuk ke keranjang!
+            <Check className="w-4 h-4 text-emerald-400" /> Berhasil masuk ke keranjang
           </span>
-          <Link href="/cart" className="underline">
-            Buka Keranjang
+          <Link href="/cart" className="text-emerald-400 font-semibold hover:underline">
+            Lihat
           </Link>
         </div>
       )}
 
-      <main className="max-w-3xl mx-auto px-4 pt-4 sm:pt-6 space-y-5">
+      <main className="max-w-lg mx-auto space-y-2">
         {/* Banner Pemberitahuan Jika Toko Sedang Tutup atau Libur */}
         {!storeStatusInfo.isOpen && (
           <div
-            className={`rounded-2xl border p-3.5 flex items-start gap-2.5 ${
+            className={`px-4 py-3 flex items-start gap-2.5 ${
               isHolidayClosed
-                ? 'bg-amber-50 border-amber-200 text-amber-950'
-                : 'bg-rose-50 border-rose-200 text-rose-950'
+                ? 'bg-amber-50 border-b border-amber-200 text-amber-950'
+                : 'bg-rose-50 border-b border-rose-200 text-rose-950'
             }`}
           >
             {isHolidayClosed ? (
@@ -241,7 +255,7 @@ function MenuDetailContent() {
               <Lock className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             )}
             <div className="text-xs leading-relaxed">
-              <p className="font-extrabold">
+              <p className="font-semibold">
                 {isHolidayClosed
                   ? storeStatusInfo.holidayReason
                   : 'Pemesanan Online Sedang Tutup'}
@@ -251,14 +265,14 @@ function MenuDetailContent() {
           </div>
         )}
 
-        {/* 1. CARD GALERI FOTO + INFO UTAMA MENU */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-2xs">
-          <div className="relative h-60 sm:h-80 bg-slate-100">
+        {/* 1. GALERI FOTO + HARGA + INFO MENU */}
+        <section className="bg-white">
+          <div className="relative aspect-square max-h-96 w-full bg-slate-100 overflow-hidden">
             <img src={currentPhoto} alt={item.name} className="w-full h-full object-cover" />
 
             {item.badge && (
-              <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500 text-white text-[11px] font-extrabold shadow-sm">
-                <Award className="w-3.5 h-3.5" />
+              <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-500 text-white text-[11px] font-semibold shadow-xs">
+                <Award className="w-3 h-3" />
                 {item.badge}
               </span>
             )}
@@ -273,9 +287,9 @@ function MenuDetailContent() {
                     )
                   }
                   aria-label="Foto sebelumnya"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-sm active:scale-95 transition cursor-pointer"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 flex items-center justify-center shadow-xs active:scale-95 transition cursor-pointer"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
@@ -285,35 +299,30 @@ function MenuDetailContent() {
                     )
                   }
                   aria-label="Foto berikutnya"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-sm active:scale-95 transition cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white text-slate-800 flex items-center justify-center shadow-xs active:scale-95 transition cursor-pointer"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-4 h-4" />
                 </button>
-
-                <span className="absolute bottom-3.5 left-3.5 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-extrabold">
-                  {safePhotoIdx + 1} / {galleryImages.length}
-                </span>
               </>
             )}
 
-            <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/95 text-slate-800 text-[11px] font-extrabold shadow-xs">
-              <Clock className="w-3.5 h-3.5 text-sky-600" />
-              {item.prepTime}
+            <span className="absolute bottom-3 left-3 px-2 py-0.5 rounded-md bg-white/90 text-slate-700 text-[11px] font-medium border border-slate-200/70">
+              {safePhotoIdx + 1}/{Math.max(1, galleryImages.length)}
             </span>
           </div>
 
-          {/* Strip Thumbnail Galeri jika Admin Upload lebih dari 1 foto */}
+          {/* Thumbnail Galeri Tanpa Scroll Samping (Wrap Grid) */}
           {galleryImages.length > 1 && (
-            <div className="px-5 pt-3.5 flex items-center gap-2 overflow-x-auto">
+            <div className="px-4 pt-3 flex flex-wrap items-center gap-2">
               {galleryImages.map((imgUrl, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setActivePhotoIndex(idx)}
-                  className={`w-14 h-14 rounded-xl overflow-hidden border-2 shrink-0 transition cursor-pointer ${
+                  className={`w-12 h-12 rounded-lg overflow-hidden border shrink-0 transition cursor-pointer ${
                     safePhotoIdx === idx
-                      ? 'border-emerald-600 scale-105 shadow-2xs'
-                      : 'border-slate-200 opacity-70 hover:opacity-100'
+                      ? 'border-emerald-600 ring-1 ring-emerald-600'
+                      : 'border-slate-200 opacity-75 hover:opacity-100'
                   }`}
                 >
                   <img
@@ -326,98 +335,118 @@ function MenuDetailContent() {
             </div>
           )}
 
-          <div className="p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-50 border border-sky-200/70 px-2.5 py-0.5 rounded-full">
-                {item.category}
-              </span>
-
-              {item.reviewsCount > 0 ? (
-                <a
-                  href="#ulasan-pelanggan"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-full hover:bg-amber-100 transition"
-                >
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  {item.rating.toFixed(1)} ({item.reviewsCount} ulasan)
-                </a>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                  Menu Pilihan
+          {/* Blok Harga, Pill Promo, Judul, Rating & Info Layanan */}
+          <div className="px-4 pt-3.5 pb-4 space-y-2.5">
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <p className="text-xl font-bold text-slate-900">
+                Rp{unitFinalPrice.toLocaleString('id-ID')}
+              </p>
+              {addonTotal > 0 && (
+                <span className="text-[11px] text-slate-400">
+                  (Dasar Rp{item.price.toLocaleString('id-ID')} + Topping Rp
+                  {addonTotal.toLocaleString('id-ID')})
                 </span>
               )}
             </div>
 
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+            {/* Deretan Pill Promo Voucher Wrap (Tanpa Scroll Samping) */}
+            {activeVouchers.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeVouchers.slice(0, 3).map((v) => (
+                  <span
+                    key={v.code}
+                    className="px-2 py-0.5 rounded bg-rose-50 text-rose-600 text-[11px] font-medium"
+                  >
+                    {v.discountType === 'percent'
+                      ? `Diskon ${v.discountValue}% (${v.code})`
+                      : `Diskon Rp${Math.round(v.discountValue / 1000)}rb (${v.code})`}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 text-xs text-slate-600">
+              <TicketPercent className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+              <span>
+                Bisa pakai kode promo di halaman keranjang •{' '}
+                <strong className="font-medium text-slate-800">{item.category}</strong>
+              </span>
+            </div>
+
+            <div className="pt-0.5">
+              <p className="text-[13px] sm:text-sm font-normal text-slate-900 leading-snug">
+                <span className="inline-flex items-center px-1.5 py-0.5 mr-1.5 rounded bg-emerald-600 text-white text-[10px] font-semibold align-middle">
+                  Official Cafe
+                </span>
                 {item.name}
-              </h2>
-              <p className="text-lg sm:text-xl font-extrabold text-emerald-600 shrink-0">
-                Rp {item.price.toLocaleString('id-ID')}
               </p>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              {item.description}
-            </p>
+            {/* Rating, Ulasan & Jumlah Dibeli */}
+            <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
+              <a
+                href="#ulasan-pelanggan"
+                className="inline-flex items-center gap-1 text-slate-800 hover:underline"
+              >
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <span className="font-medium">
+                  {item.reviewsCount > 0 ? item.rating.toFixed(1) : '5.0'}
+                </span>
+                <span className="text-slate-400">({item.reviewsCount} ulasan)</span>
+              </a>
+              <span className="text-slate-300">•</span>
+              <span>{itemSoldCount} terjual</span>
+              <span className="text-slate-300">•</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <span>Saji {item.prepTime}</span>
+              </span>
+            </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-              <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-emerald-50/60 border border-emerald-100">
-                <Flame className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="text-[11px] font-bold text-emerald-900">
-                  Diracik Segar Saat Dipesan
-                </span>
+            {/* Info Gratis Antar & Jaminan Higienis */}
+            <div className="pt-2.5 border-t border-slate-100 space-y-2 text-xs">
+              <div className="flex items-start gap-2">
+                <Utensils className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-slate-800">
+                    <span className="font-bold italic text-emerald-700 mr-1">
+                      GRATIS ANTAR
+                    </span>
+                    <span className="font-semibold">Rp0</span>{' '}
+                    <span className="text-slate-400 line-through text-[11px]">Rp5.000</span>{' '}
+                    <span>Saji ke meja</span>
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Estimasi tiba di meja dalam {item.prepTime}
+                  </p>
+                </div>
               </div>
-              <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-amber-50/60 border border-amber-100">
-                <Utensils className="w-4 h-4 text-amber-600 shrink-0" />
-                <span className="text-[11px] font-bold text-amber-900">
-                  Bisa Custom Varian & Topping
-                </span>
+
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-600 pt-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Diracik segar saat dipesan • Bisa custom varian & topping</span>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* 2. CARD KUSTOMISASI DINAMIS & CATATAN */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-5 space-y-5 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
-              Jumlah Pesanan
+        {/* 2. PILIH VARIAN, TOPPING, JUMLAH & CATATAN */}
+        <section className="bg-white px-4 py-3.5 space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-900">
+              Pilih varian & tambahan
             </span>
-            <div className="flex items-center gap-3 bg-slate-100 px-3 py-1.5 rounded-2xl">
-              <button
-                type="button"
-                onClick={() => setQty(Math.max(1, qty - 1))}
-                className="w-7 h-7 rounded-xl bg-white shadow-2xs flex items-center justify-center text-slate-700 cursor-pointer"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <span className="font-extrabold text-sm w-5 text-center text-slate-900">{qty}</span>
-              <button
-                type="button"
-                onClick={() => setQty(qty + 1)}
-                className="w-7 h-7 rounded-xl bg-white shadow-2xs flex items-center justify-center text-slate-700 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
+            <span className="text-[11px] text-slate-400">
+              {activeGroups.length} opsi tersedia
+            </span>
           </div>
 
           {activeGroups.map((grp) => {
             const currentVal = selectedChoices[grp.id] || grp.choices[0] || '';
-            const colsClass =
-              grp.choices.length === 2
-                ? 'grid-cols-2'
-                : grp.choices.length >= 3
-                ? 'grid-cols-2 sm:grid-cols-3'
-                : 'grid-cols-1';
-
             return (
-              <div key={grp.id}>
-                <label className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                  {grp.title}
-                </label>
-                <div className={`grid ${colsClass} gap-2 mt-2`}>
+              <div key={grp.id} className="space-y-2">
+                <p className="text-xs text-slate-500">{grp.title}</p>
+                <div className="flex flex-wrap gap-2">
                   {grp.choices.map((opt) => {
                     const active = currentVal === opt;
                     return (
@@ -430,9 +459,9 @@ function MenuDetailContent() {
                             [grp.id]: opt,
                           }))
                         }
-                        className={`py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-bold border transition cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs border transition cursor-pointer ${
                           active
-                            ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                            ? 'bg-emerald-50 border-emerald-600 text-emerald-700 font-medium'
                             : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                       >
@@ -446,11 +475,9 @@ function MenuDetailContent() {
           })}
 
           {availableAddons.length > 0 && (
-            <div>
-              <label className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-500" /> Tambahan / Extra Topping (Opsional)
-              </label>
-              <div className="space-y-2 mt-2.5">
+            <div className="space-y-2 pt-2 border-t border-slate-100">
+              <p className="text-xs text-slate-500">Tambahan / Extra Topping (Opsional)</p>
+              <div className="space-y-1.5">
                 {availableAddons.map((addon) => {
                   const checked = selectedAddons.includes(addon.name);
                   return (
@@ -458,25 +485,27 @@ function MenuDetailContent() {
                       key={addon.name}
                       type="button"
                       onClick={() => toggleAddon(addon.name)}
-                      className={`w-full flex items-center justify-between p-3.5 rounded-2xl border text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-xs transition cursor-pointer ${
                         checked
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                          ? 'border-emerald-600 bg-emerald-50/70 text-emerald-900'
                           : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                       }`}
                     >
-                      <span className="flex items-center gap-2.5">
+                      <span className="flex items-center gap-2">
                         <span
-                          className={`w-5 h-5 rounded-md flex items-center justify-center ${
-                            checked ? 'bg-emerald-600 text-white' : 'border border-slate-300'
+                          className={`w-4 h-4 rounded flex items-center justify-center ${
+                            checked
+                              ? 'bg-emerald-600 text-white'
+                              : 'border border-slate-300 bg-white'
                           }`}
                         >
-                          {checked && <Check className="w-3.5 h-3.5" />}
+                          {checked && <Check className="w-3 h-3 stroke-[2.5]" />}
                         </span>
-                        {addon.name}
+                        <span>{addon.name}</span>
                       </span>
-                      <span className="text-slate-600 font-bold">
+                      <span className="text-slate-600 font-medium">
                         {addon.price > 0
-                          ? `+Rp ${addon.price.toLocaleString('id-ID')}`
+                          ? `+Rp${addon.price.toLocaleString('id-ID')}`
                           : 'Gratis'}
                       </span>
                     </button>
@@ -486,9 +515,35 @@ function MenuDetailContent() {
             </div>
           )}
 
-          <div>
-            <label className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-              <MessageSquarePlus className="w-4 h-4 text-rose-500" /> Catatan untuk Barista / Dapur
+          {/* Jumlah Pesanan */}
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <span className="text-xs text-slate-600">Jumlah pesanan</span>
+            <div className="inline-flex items-center border border-slate-200 rounded-lg bg-white overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setQty(Math.max(1, qty - 1))}
+                aria-label="Kurangi jumlah"
+                className="w-7 h-7 flex items-center justify-center text-slate-500 hover:bg-slate-50 cursor-pointer"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <span className="w-8 text-center text-xs font-medium text-slate-900">{qty}</span>
+              <button
+                type="button"
+                onClick={() => setQty(qty + 1)}
+                aria-label="Tambah jumlah"
+                className="w-7 h-7 flex items-center justify-center text-emerald-600 hover:bg-emerald-50 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Catatan untuk Barista / Dapur */}
+          <div className="pt-2 border-t border-slate-100 space-y-1.5">
+            <label className="text-xs text-slate-500 flex items-center gap-1.5">
+              <MessageSquarePlus className="w-3.5 h-3.5 text-slate-400" />
+              <span>Catatan untuk Barista / Dapur</span>
             </label>
             <textarea
               rows={2}
@@ -499,148 +554,227 @@ function MenuDetailContent() {
                   ? 'Contoh: Es batunya dipisah ya mas, jangan terlalu manis...'
                   : 'Contoh: Tanpa daun bawang, saus dipisah ya...'
               }
-              className="w-full mt-2 p-3.5 rounded-2xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-500 bg-slate-50 focus:bg-white transition"
+              className="w-full p-2.5 rounded-lg border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 bg-slate-50/70 focus:bg-white transition"
             />
           </div>
-        </div>
+        </section>
 
-        {/* 3. REKOMENDASI MENU PENDAMPING */}
-        {pairingMenus.length > 0 && (
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-5 space-y-3 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-violet-600" />
-                Cocok Dinikmati Bersama
-              </p>
-              <span className="text-[11px] font-semibold text-slate-400">Rekomendasi</span>
+        {/* 3. DESKRIPSI & SPESIFIKASI MENU */}
+        <section className="bg-white px-4 py-3.5 space-y-2.5">
+          <h3 className="text-[13px] font-semibold text-slate-900">Deskripsi menu</h3>
+          <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+
+          <div className="pt-2 border-t border-slate-100 divide-y divide-slate-100 text-xs">
+            <div className="py-2 flex justify-between">
+              <span className="text-slate-400">Kategori</span>
+              <span className="text-slate-800">{item.category}</span>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {pairingMenus.map((pair) => (
-                <Link
-                  key={pair.id}
-                  href={`/menu/${pair.id}`}
-                  className="p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/60 border border-slate-200/80 hover:border-emerald-200 flex items-center justify-between gap-2.5 transition group"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={pair.image}
-                      alt={pair.name}
-                      className="w-12 h-12 rounded-xl object-cover bg-white shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-slate-900 truncate group-hover:text-emerald-700">
-                        {pair.name}
-                      </p>
-                      <p className="text-[11px] font-bold text-emerald-600 mt-0.5">
-                        Rp {pair.price.toLocaleString('id-ID')}
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0" />
-                </Link>
-              ))}
+            <div className="py-2 flex justify-between">
+              <span className="text-slate-400">Estimasi penyajian</span>
+              <span className="text-slate-800">{item.prepTime}</span>
+            </div>
+            <div className="py-2 flex justify-between">
+              <span className="text-slate-400">Status stok</span>
+              <span className="text-emerald-600 font-medium">
+                {item.available ? 'Tersedia' : 'Habis'}
+              </span>
             </div>
           </div>
-        )}
+        </section>
 
-        {/* 4. ULASAN PELANGGAN DI BAGIAN PALING BAWAH */}
-        <div
-          id="ulasan-pelanggan"
-          className="bg-white rounded-3xl border border-slate-200/80 p-5 space-y-3.5 shadow-2xs"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-                <MessageSquareQuote className="w-4 h-4" />
-              </span>
-              <div>
-                <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-800">
-                  Ulasan Pelanggan
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  {menuReviews.length > 0
-                    ? `${menuReviews.length} pelanggan memberikan penilaian`
-                    : 'Jadilah yang pertama memberikan ulasan setelah memesan'}
-                </p>
+        {/* 4. ULASAN PEMBELI */}
+        <section id="ulasan-pelanggan" className="bg-white px-4 py-3.5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-[13px] font-semibold text-slate-900">Ulasan pembeli</h3>
+              <div className="flex items-center gap-1.5 mt-0.5 text-xs">
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <span className="font-semibold text-slate-900">
+                  {item.reviewsCount > 0 ? item.rating.toFixed(1) : '5.0'}
+                </span>
+                <span className="text-slate-400">
+                  Dari {item.reviewsCount} rating • {menuReviews.length} ulasan
+                </span>
               </div>
             </div>
 
-            {item.reviewsCount > 0 && (
-              <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 px-3 py-1 rounded-2xl">
-                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                <span className="text-sm font-extrabold text-amber-800">
-                  {item.rating.toFixed(1)}
-                </span>
-                <span className="text-[11px] text-amber-600">/ 5.0</span>
-              </div>
+            {menuReviews.length > 0 && (
+              <span className="text-xs font-semibold text-emerald-600">Lihat semua</span>
             )}
           </div>
 
           {menuReviews.length === 0 ? (
-            <div className="py-6 text-center space-y-1 bg-slate-50 rounded-2xl border border-slate-100">
-              <p className="text-xs font-bold text-slate-600">Belum ada ulasan tertulis</p>
+            <div className="py-5 text-center space-y-1 bg-slate-50 rounded-xl border border-slate-100">
+              <p className="text-xs font-medium text-slate-600">Belum ada ulasan tertulis</p>
               <p className="text-[11px] text-slate-400">
                 Pesan menu ini dan beri bintang setelah pesanan selesai disajikan!
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-slate-100">
               {menuReviews.map((rev) => (
-                <div
-                  key={rev.id}
-                  className="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 flex items-start justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-extrabold text-slate-900">
-                        {rev.customerName}
-                      </span>
-                      <span className="text-[10px] font-semibold text-slate-400">
-                        • Meja #{rev.tableNumber} • {rev.createdAt}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {rev.reviewComment || 'Sajian nikmat & pelayanan memuaskan!'}
-                    </p>
+                <div key={rev.id} className="py-3 first:pt-1 last:pb-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-900">
+                      {rev.customerName}
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      Meja #{rev.tableNumber} • {rev.createdAt}
+                    </span>
                   </div>
 
-                  <div className="inline-flex items-center gap-1 bg-white border border-amber-200 px-2.5 py-1 rounded-full shrink-0 shadow-2xs">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span className="text-xs font-extrabold text-amber-700">{rev.rating}.0</span>
+                  <div className="flex items-center gap-0.5">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`w-3 h-3 ${
+                          i < (rev.rating || 5)
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-slate-200'
+                        }`}
+                      />
+                    ))}
                   </div>
+
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {rev.reviewComment || 'Sajian nikmat & pelayanan memuaskan!'}
+                  </p>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </section>
+
+        {/* 5. PROFIL KAFE & MENU REKOMENDASI GRID 2 KOLOM (TANPA SCROLL SAMPING) */}
+        <section className="bg-white px-4 py-3.5 space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                <Store className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-semibold">
+                    Official
+                  </span>
+                  <p className="text-xs sm:text-[13px] font-semibold text-slate-900 truncate">
+                    {settings.cafeName}
+                  </p>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  {storeStatusInfo.isOpen ? 'Buka • Siap melayani pesanan' : 'Sedang tutup'}
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/"
+              className="px-3 py-1.5 rounded-lg border border-emerald-600 text-emerald-600 text-xs font-semibold hover:bg-emerald-50 transition shrink-0"
+            >
+              Semua Menu
+            </Link>
+          </div>
+
+          {pairingMenus.length > 0 && (
+            <div className="space-y-2.5 pt-2 border-t border-slate-100">
+              <p className="text-xs font-semibold text-slate-900">Cocok dinikmati bersama</p>
+
+              {/* Grid 2 Kolom Rapi Tanpa Scroll ke Samping */}
+              <div className="grid grid-cols-2 gap-2.5">
+                {pairingMenus.map((pair) => {
+                  const pairSoldCount = Math.max(
+                    soldCountMap[pair.id] || 0,
+                    pair.reviewsCount
+                  );
+
+                  return (
+                    <Link
+                      key={pair.id}
+                      href={`/menu/${pair.id}`}
+                      className="rounded-xl border border-slate-200/80 bg-white overflow-hidden hover:border-emerald-300 transition flex flex-col"
+                    >
+                      <div className="relative aspect-square bg-slate-100 overflow-hidden">
+                        <img
+                          src={pair.image}
+                          alt={pair.name}
+                          className="w-full h-full object-cover"
+                        />
+                        {pair.badge && (
+                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-semibold">
+                            {pair.badge}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="p-2.5 flex-1 flex flex-col justify-between space-y-1.5">
+                        <div className="space-y-1">
+                          <p className="text-xs text-slate-800 line-clamp-2 leading-snug">
+                            <span className="inline-block px-1 py-0.2 mr-1 rounded bg-emerald-600 text-white text-[8px] font-semibold align-middle">
+                              Cafe
+                            </span>
+                            {pair.name}
+                          </p>
+
+                          <p className="text-[13px] font-bold text-slate-900">
+                            Rp{pair.price.toLocaleString('id-ID')}
+                          </p>
+
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-medium">
+                              Gratis Antar
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[9px] font-medium">
+                              {pair.category}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Rating, Jumlah Ulasan & Jumlah Dibeli */}
+                        <div className="pt-1 flex items-center gap-1 text-[10px] text-slate-500 flex-wrap">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
+                          <span className="font-medium text-slate-700">
+                            {pair.reviewsCount > 0 ? pair.rating.toFixed(1) : '5.0'}
+                          </span>
+                          <span>({pair.reviewsCount})</span>
+                          <span>•</span>
+                          <span>{pairSoldCount} terjual</span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
       </main>
 
       {/* Bottom Bar */}
-      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200/80 p-3.5 z-40">
+      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200/80 px-4 py-2.5 z-40">
         {canOrder ? (
-          <div className="max-w-3xl mx-auto grid grid-cols-2 gap-2.5">
+          <div className="max-w-lg mx-auto grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={handleAddToCartOnly}
-              className="py-3.5 px-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+              onClick={handleOrderDirect}
+              className="py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-600 border border-emerald-600 flex flex-col items-center justify-center active:scale-95 transition cursor-pointer"
             >
-              <ShoppingCart className="w-4 h-4" />
-              <span>+ Keranjang</span>
+              <span className="text-xs font-semibold">Beli langsung</span>
+              <span className="text-[10px] text-emerald-600/90">
+                Rp{finalPrice.toLocaleString('id-ID')}
+              </span>
             </button>
 
             <button
               type="button"
-              onClick={handleOrderDirect}
-              className="py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+              onClick={handleAddToCartOnly}
+              className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-[13px] flex items-center justify-center gap-1 active:scale-95 transition cursor-pointer"
             >
-              <Zap className="w-4 h-4 fill-white" />
-              <span>Pesan Langsung • Rp {finalPrice.toLocaleString('id-ID')}</span>
+              <span>+ Keranjang</span>
             </button>
           </div>
         ) : (
-          <div className="max-w-3xl mx-auto">
-            <div className="w-full py-3.5 px-4 rounded-2xl bg-slate-200 text-slate-600 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2">
+          <div className="max-w-lg mx-auto">
+            <div className="w-full py-2.5 px-4 rounded-xl bg-slate-200 text-slate-600 font-semibold text-xs flex items-center justify-center gap-2">
               {!item.available ? (
                 <span>Stok Menu Habis</span>
               ) : isHolidayClosed ? (
