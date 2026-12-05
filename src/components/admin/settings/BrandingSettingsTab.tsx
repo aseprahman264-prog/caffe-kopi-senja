@@ -8,6 +8,9 @@ import {
   Wifi,
   Images,
   X,
+  Type,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 const MAX_BANNER_SLIDES = 5;
@@ -25,6 +28,14 @@ interface BrandingSettingsTabProps {
   setLogoUrl: (v: string) => void;
   heroBanners: string[];
   setHeroBanners: React.Dispatch<React.SetStateAction<string[]>>;
+  showHeroText: boolean;
+  setShowHeroText: (v: boolean) => void;
+  heroBadge: string;
+  setHeroBadge: (v: string) => void;
+  heroTitle: string;
+  setHeroTitle: (v: string) => void;
+  heroSubtitle: string;
+  setHeroSubtitle: (v: string) => void;
 }
 
 export default function BrandingSettingsTab({
@@ -40,6 +51,14 @@ export default function BrandingSettingsTab({
   setLogoUrl,
   heroBanners,
   setHeroBanners,
+  showHeroText,
+  setShowHeroText,
+  heroBadge,
+  setHeroBadge,
+  heroTitle,
+  setHeroTitle,
+  heroSubtitle,
+  setHeroSubtitle,
 }: BrandingSettingsTabProps) {
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
@@ -229,62 +248,152 @@ export default function BrandingSettingsTab({
         </div>
       </div>
 
-      {/* Kolom Kanan: Identitas Teks & WiFi */}
-      <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-        <div>
-          <label className="text-xs font-extrabold text-slate-700">
-            Nama Kafe (Tampil di Pelanggan)
-          </label>
-          <input
-            type="text"
-            required
-            value={cafeName}
-            onChange={(e) => setCafeName(e.target.value)}
-            placeholder="Contoh: Kopi Nusantara Roastery"
-            className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
-          />
+      {/* Kolom Kanan: Identitas Teks, WiFi & Pengaturan Teks Banner */}
+      <div className="lg:col-span-7 space-y-5 content-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs font-extrabold text-slate-700">
+              Nama Kafe (Tampil di Pelanggan)
+            </label>
+            <input
+              type="text"
+              required
+              value={cafeName}
+              onChange={(e) => setCafeName(e.target.value)}
+              placeholder="Contoh: Kopi Nusantara Roastery"
+              className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-extrabold text-slate-700">
+              Nama Sistem POS (Tampil di Admin)
+            </label>
+            <input
+              type="text"
+              required
+              value={posTitle}
+              onChange={(e) => setPosTitle(e.target.value)}
+              placeholder="Contoh: Nusantara POS"
+              className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="text-xs font-extrabold text-slate-700">
+              Tagline / Alamat Singkat Kafe
+            </label>
+            <input
+              type="text"
+              required
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              placeholder="Contoh: Artisan Coffee & Eatery • Jl. Sudirman No. 12"
+              className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-500 focus:bg-white"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+              <Wifi className="w-3.5 h-3.5 text-sky-600" /> Password WiFi Pelanggan
+            </label>
+            <input
+              type="text"
+              required
+              value={wifiPassword}
+              onChange={(e) => setWifiPassword(e.target.value)}
+              placeholder="Contoh: kopisenja2026"
+              className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold focus:outline-none focus:border-emerald-500 focus:bg-white"
+            />
+          </div>
         </div>
 
-        <div>
-          <label className="text-xs font-extrabold text-slate-700">
-            Nama Sistem POS (Tampil di Admin)
-          </label>
-          <input
-            type="text"
-            required
-            value={posTitle}
-            onChange={(e) => setPosTitle(e.target.value)}
-            placeholder="Contoh: Nusantara POS"
-            className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
-          />
-        </div>
+        {/* Pengaturan Teks & Overlay Banner Promo */}
+        <div className="p-4 sm:p-5 rounded-3xl bg-slate-50 border border-slate-200/80 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <Type className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h4 className="text-xs sm:text-sm font-extrabold text-slate-800">
+                  Teks & Efek Gelap di Banner
+                </h4>
+                <p className="text-[11px] text-slate-500">
+                  Matikan jika foto banner sudah berisi desain tulisan sendiri
+                </p>
+              </div>
+            </div>
 
-        <div className="sm:col-span-2">
-          <label className="text-xs font-extrabold text-slate-700">
-            Tagline / Alamat Singkat Kafe
-          </label>
-          <input
-            type="text"
-            required
-            value={tagline}
-            onChange={(e) => setTagline(e.target.value)}
-            placeholder="Contoh: Artisan Coffee & Eatery • Jl. Sudirman No. 12"
-            className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-500 focus:bg-white"
-          />
-        </div>
+            <button
+              type="button"
+              onClick={() => setShowHeroText(!showHeroText)}
+              className={`px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border transition shrink-0 cursor-pointer ${
+                showHeroText
+                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {showHeroText ? (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Pakai Teks</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Gambar Saja</span>
+                </>
+              )}
+            </button>
+          </div>
 
-        <div className="sm:col-span-2">
-          <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-            <Wifi className="w-3.5 h-3.5 text-sky-600" /> Password WiFi Pelanggan
-          </label>
-          <input
-            type="text"
-            required
-            value={wifiPassword}
-            onChange={(e) => setWifiPassword(e.target.value)}
-            placeholder="Contoh: kopisenja2026"
-            className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold focus:outline-none focus:border-emerald-500 focus:bg-white"
-          />
+          {showHeroText ? (
+            <div className="space-y-3 pt-1 border-t border-slate-200/70">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Label Promo Atas (Badge Merah)
+                </label>
+                <input
+                  type="text"
+                  value={heroBadge}
+                  onChange={(e) => setHeroBadge(e.target.value)}
+                  placeholder="Contoh: Promo Hari Ini • Diskon 15% Pakai QRIS"
+                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Judul Utama Banner
+                </label>
+                <input
+                  type="text"
+                  value={heroTitle}
+                  onChange={(e) => setHeroTitle(e.target.value)}
+                  placeholder="Contoh: Nikmati Kopi Pilihan & Sajian Hangat Langsung ke Mejamu"
+                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Deskripsi Singkat Banner
+                </label>
+                <textarea
+                  rows={2}
+                  value={heroSubtitle}
+                  onChange={(e) => setHeroSubtitle(e.target.value)}
+                  placeholder="Contoh: Pesan mudah tanpa antre. Pilih varian, atur takaran gula..."
+                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-[11px] text-sky-900 font-semibold">
+              Mode <strong>Gambar Saja</strong> aktif: foto banner tampil cerah penuh tanpa lapisan gelap maupun teks tambahan.
+            </div>
+          )}
         </div>
       </div>
     </div>

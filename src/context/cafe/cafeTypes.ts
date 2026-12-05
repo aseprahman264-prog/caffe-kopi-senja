@@ -37,7 +37,7 @@ export interface PromoVoucher {
   minOrder: number;
   active: boolean;
   description?: string;
-  imageUrl?: string; // Gambar banner promo voucher yang di-upload admin
+  imageUrl?: string;
 }
 
 export interface ManualOrderPayload {
@@ -60,6 +60,10 @@ export interface CafeSettings {
   tagline: string;
   logoUrl: string;
   heroBanners: string[];
+  showHeroText: boolean;
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
   wifiPassword: string;
   tableCount: number;
   adminPin: string;
@@ -144,6 +148,11 @@ export const DEFAULT_SETTINGS: CafeSettings = {
   tagline: 'Specialty Coffee & Artisan Kitchen',
   logoUrl: '',
   heroBanners: [],
+  showHeroText: true,
+  heroBadge: 'Promo Hari Ini • Diskon 15% Pakai QRIS',
+  heroTitle: 'Nikmati Kopi Pilihan & Sajian Hangat Langsung ke Mejamu',
+  heroSubtitle:
+    'Pesan mudah tanpa antre. Pilih varian, atur takaran gula, dan tulis catatan khusus untuk barista kami.',
   wifiPassword: 'kopisenja2026',
   tableCount: 15,
   adminPin: '1234',

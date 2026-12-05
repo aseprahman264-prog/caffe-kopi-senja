@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useCafe } from '@/context/CafeContext';
+import { DEFAULT_SETTINGS } from '@/context/cafe/cafeTypes';
 import { Flame, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const DEFAULT_HERO_SLIDES = [
@@ -16,6 +17,14 @@ export default function HeroBanner() {
     settings.heroBanners && settings.heroBanners.length > 0
       ? settings.heroBanners
       : DEFAULT_HERO_SLIDES;
+
+  const showText = settings.showHeroText !== undefined ? settings.showHeroText : true;
+  const badgeText =
+    settings.heroBadge !== undefined ? settings.heroBadge : DEFAULT_SETTINGS.heroBadge;
+  const titleText =
+    settings.heroTitle !== undefined ? settings.heroTitle : DEFAULT_SETTINGS.heroTitle;
+  const subtitleText =
+    settings.heroSubtitle !== undefined ? settings.heroSubtitle : DEFAULT_SETTINGS.heroSubtitle;
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const activeIndex = slides.length > 0 ? currentIndex % slides.length : 0;
@@ -37,7 +46,11 @@ export default function HeroBanner() {
   };
 
   return (
-    <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 shadow-xs">
+    <div
+      className={`group relative overflow-hidden rounded-3xl border border-slate-200/80 shadow-xs ${
+        showText ? '' : 'aspect-[16/7] sm:aspect-[8/3] bg-slate-100'
+      }`}
+    >
       {/* Layer Background Slide Foto */}
       {slides.map((src, idx) => (
         <img
@@ -50,25 +63,32 @@ export default function HeroBanner() {
         />
       ))}
 
-      {/* Overlay Gelap */}
-      <div className="absolute inset-0 bg-slate-950/55" />
+      {/* Overlay Gelap hanya muncul jika Pakai Teks */}
+      {showText && <div className="absolute inset-0 bg-slate-950/55" />}
 
-      {/* Konten Utama Banner */}
-      <div className="relative z-10 p-5 sm:p-8 pb-8 sm:pb-10">
-        <div className="space-y-1.5 sm:space-y-2.5 max-w-xl">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-rose-500 text-white text-[11px] sm:text-xs font-bold shadow-xs">
-            <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-white text-white" />
-            <span>Promo Hari Ini • Diskon 15% Pakai QRIS</span>
+      {/* Konten Teks Banner (hanya jika showText aktif) */}
+      {showText && (
+        <div className="relative z-10 p-5 sm:p-8 pb-8 sm:pb-10">
+          <div className="space-y-1.5 sm:space-y-2.5 max-w-xl">
+            {badgeText && (
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-rose-500 text-white text-[11px] sm:text-xs font-bold shadow-xs">
+                <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-white text-white" />
+                <span>{badgeText}</span>
+              </div>
+            )}
+            {titleText && (
+              <h2 className="text-lg sm:text-3xl font-extrabold tracking-tight leading-snug text-white">
+                {titleText}
+              </h2>
+            )}
+            {subtitleText && (
+              <p className="text-[11px] sm:text-sm text-slate-200 leading-relaxed line-clamp-2 sm:line-clamp-none">
+                {subtitleText}
+              </p>
+            )}
           </div>
-          <h2 className="text-lg sm:text-3xl font-extrabold tracking-tight leading-snug text-white">
-            Nikmati Kopi Pilihan & Sajian Hangat Langsung ke Mejamu
-          </h2>
-          <p className="text-[11px] sm:text-sm text-slate-200 leading-relaxed line-clamp-2 sm:line-clamp-none">
-            Pesan mudah tanpa antre. Pilih varian, atur takaran gula, dan tulis catatan khusus
-            untuk barista kami.
-          </p>
         </div>
-      </div>
+      )}
 
       {/* Tombol Panah Navigasi Kiri & Kanan */}
       {slides.length > 1 && (

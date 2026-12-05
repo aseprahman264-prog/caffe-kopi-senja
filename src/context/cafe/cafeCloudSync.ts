@@ -93,6 +93,30 @@ export async function fetchCloudSnapshot(prevSettings: CafeSettings) {
       tagline: settingsRes.data.tagline || DEFAULT_SETTINGS.tagline,
       logoUrl: settingsRes.data.logo_url || '',
       heroBanners: parseHeroBanners(settingsRes.data.hero_banner_url),
+      showHeroText:
+        typeof settingsRes.data.show_hero_text === 'boolean'
+          ? settingsRes.data.show_hero_text
+          : prevSettings.showHeroText !== undefined
+          ? prevSettings.showHeroText
+          : DEFAULT_SETTINGS.showHeroText,
+      heroBadge:
+        typeof settingsRes.data.hero_badge === 'string'
+          ? settingsRes.data.hero_badge
+          : prevSettings.heroBadge !== undefined
+          ? prevSettings.heroBadge
+          : DEFAULT_SETTINGS.heroBadge,
+      heroTitle:
+        typeof settingsRes.data.hero_title === 'string'
+          ? settingsRes.data.hero_title
+          : prevSettings.heroTitle !== undefined
+          ? prevSettings.heroTitle
+          : DEFAULT_SETTINGS.heroTitle,
+      heroSubtitle:
+        typeof settingsRes.data.hero_subtitle === 'string'
+          ? settingsRes.data.hero_subtitle
+          : prevSettings.heroSubtitle !== undefined
+          ? prevSettings.heroSubtitle
+          : DEFAULT_SETTINGS.heroSubtitle,
       wifiPassword: settingsRes.data.wifi_password || DEFAULT_SETTINGS.wifiPassword,
       tableCount: Number(settingsRes.data.table_count) || 15,
       adminPin: settingsRes.data.admin_pin || '1234',
@@ -170,29 +194,42 @@ export async function upsertSettingsToCloud(newSettings: CafeSettings) {
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await supabase.from('settings').upsert({
+  const extendedPayload = {
     ...basePayload,
     weekly_holidays: newSettings.weeklyHolidays || [],
     special_holidays: newSettings.specialHolidays || [],
     vouchers: newSettings.vouchers || [],
+  };
+
+  // Simpan lengkap termasuk kolom teks banner
+  const { error } = await supabase.from('settings').upsert({
+    ...extendedPayload,
+    show_hero_text: newSettings.showHeroText,
+    hero_badge: newSettings.heroBadge,
+    hero_title: newSettings.heroTitle,
+    hero_subtitle: newSettings.heroSubtitle,
   });
 
   if (error) {
-    const { error: err2 } = await supabase.from('settings').upsert(basePayload);
+    // Fallback jika kolom teks banner belum ditambahkan di Supabase
+    const { error: err2 } = await supabase.from('settings').upsert(extendedPayload);
     if (err2) {
-      await supabase.from('settings').upsert({
-        id: 'default',
-        cafe_name: newSettings.cafeName,
-        pos_title: newSettings.posTitle,
-        tagline: newSettings.tagline,
-        logo_url: newSettings.logoUrl || null,
-        hero_banner_url:
-          newSettings.heroBanners.length > 0 ? JSON.stringify(newSettings.heroBanners) : null,
-        wifi_password: newSettings.wifiPassword || 'kopisenja2026',
-        table_count: newSettings.tableCount,
-        admin_pin: newSettings.adminPin,
-        updated_at: new Date().toISOString(),
-      });
+      const { error: err3 } = await supabase.from('settings').upsert(basePayload);
+      if (err3) {
+        await supabase.from('settings').upsert({
+          id: 'default',
+          cafe_name: newSettings.cafeName,
+          pos_title: newSettings.posTitle,
+          tagline: newSettings.tagline,
+          logo_url: newSettings.logoUrl || null,
+          hero_banner_url:
+            newSettings.heroBanners.length > 0 ? JSON.stringify(newSettings.heroBanners) : null,
+          wifi_password: newSettings.wifiPassword || 'kopisenja2026',
+          table_count: newSettings.tableCount,
+          admin_pin: newSettings.adminPin,
+          updated_at: new Date().toISOString(),
+        });
+      }
     }
   }
 }

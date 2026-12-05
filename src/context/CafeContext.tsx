@@ -182,6 +182,22 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
             ...DEFAULT_SETTINGS,
             ...parsed,
             heroBanners: parseHeroBanners(parsed.heroBanners ?? parsed.heroBannerUrl),
+            showHeroText:
+              typeof parsed.showHeroText === 'boolean'
+                ? parsed.showHeroText
+                : DEFAULT_SETTINGS.showHeroText,
+            heroBadge:
+              typeof parsed.heroBadge === 'string'
+                ? parsed.heroBadge
+                : DEFAULT_SETTINGS.heroBadge,
+            heroTitle:
+              typeof parsed.heroTitle === 'string'
+                ? parsed.heroTitle
+                : DEFAULT_SETTINGS.heroTitle,
+            heroSubtitle:
+              typeof parsed.heroSubtitle === 'string'
+                ? parsed.heroSubtitle
+                : DEFAULT_SETTINGS.heroSubtitle,
             occupiedTables: Array.isArray(parsed.occupiedTables) ? parsed.occupiedTables : [],
             tableGuests:
               parsed.tableGuests && typeof parsed.tableGuests === 'object' ? parsed.tableGuests : {},

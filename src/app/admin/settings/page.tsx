@@ -64,7 +64,7 @@ export default function AdminSettingsPage() {
             loadingText: 'Menyimpan Pengaturan...',
             title: 'Pengaturan Disimpan!',
             message:
-              'Identitas kafe, jadwal buka & hari libur, tim shift, dan kode voucher berhasil diperbarui.',
+              'Identitas kafe, tampilan banner, jadwal buka & hari libur, tim shift, dan voucher berhasil diperbarui.',
           });
         }}
         onReset={async () => {
@@ -100,12 +100,24 @@ function SettingsForm({
 }) {
   const [activeTab, setActiveTab] = useState<SettingsTabKey>('branding');
 
-  // Tab 1: Branding
+  // Tab 1: Branding & Teks Banner
   const [cafeName, setCafeName] = useState(initialSettings.cafeName);
   const [posTitle, setPosTitle] = useState(initialSettings.posTitle);
   const [tagline, setTagline] = useState(initialSettings.tagline);
   const [logoUrl, setLogoUrl] = useState(initialSettings.logoUrl);
   const [heroBanners, setHeroBanners] = useState<string[]>(initialSettings.heroBanners || []);
+  const [showHeroText, setShowHeroText] = useState<boolean>(
+    initialSettings.showHeroText !== undefined ? initialSettings.showHeroText : true
+  );
+  const [heroBadge, setHeroBadge] = useState(
+    initialSettings.heroBadge ?? DEFAULT_SETTINGS.heroBadge
+  );
+  const [heroTitle, setHeroTitle] = useState(
+    initialSettings.heroTitle ?? DEFAULT_SETTINGS.heroTitle
+  );
+  const [heroSubtitle, setHeroSubtitle] = useState(
+    initialSettings.heroSubtitle ?? DEFAULT_SETTINGS.heroSubtitle
+  );
   const [wifiPassword, setWifiPassword] = useState(
     initialSettings.wifiPassword || DEFAULT_SETTINGS.wifiPassword
   );
@@ -174,6 +186,10 @@ function SettingsForm({
         tagline: tagline.trim() || DEFAULT_SETTINGS.tagline,
         logoUrl,
         heroBanners,
+        showHeroText,
+        heroBadge: heroBadge.trim(),
+        heroTitle: heroTitle.trim(),
+        heroSubtitle: heroSubtitle.trim(),
         wifiPassword: wifiPassword.trim() || DEFAULT_SETTINGS.wifiPassword,
         tableCount: parsedTables,
         adminPin: adminPin.trim() || '1234',
@@ -338,6 +354,14 @@ function SettingsForm({
               setLogoUrl={setLogoUrl}
               heroBanners={heroBanners}
               setHeroBanners={setHeroBanners}
+              showHeroText={showHeroText}
+              setShowHeroText={setShowHeroText}
+              heroBadge={heroBadge}
+              setHeroBadge={setHeroBadge}
+              heroTitle={heroTitle}
+              setHeroTitle={setHeroTitle}
+              heroSubtitle={heroSubtitle}
+              setHeroSubtitle={setHeroSubtitle}
             />
           )}
 

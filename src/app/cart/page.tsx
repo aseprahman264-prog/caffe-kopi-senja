@@ -451,16 +451,16 @@ export default function CartPage() {
 
       {/* Bottom Bar Tetap */}
       {cart.length > 0 && (
-        <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200/80 p-3.5 z-40">
-          <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
-            <div>
+        <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200/80 px-4 py-3 z-40">
+          <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-[11px] text-slate-400 font-medium">Total Bayar</p>
-              <div className="flex items-baseline gap-2">
+              <div className="flex items-baseline gap-1.5 flex-wrap">
                 <p className="text-base sm:text-lg font-extrabold text-slate-900">
                   Rp {finalTotal.toLocaleString('id-ID')}
                 </p>
                 {discountAmount > 0 && (
-                  <span className="text-xs text-slate-400 line-through">
+                  <span className="text-[11px] text-slate-400 line-through">
                     Rp {subtotal.toLocaleString('id-ID')}
                   </span>
                 )}
@@ -471,22 +471,22 @@ export default function CartPage() {
               <button
                 type="submit"
                 form="checkout-form"
-                className="flex-1 max-w-xs py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-95 transition cursor-pointer"
+                className="shrink-0 py-3 px-4 sm:px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition cursor-pointer shadow-xs"
               >
-                <CheckCircle2 className="w-4 h-4" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Kirim Pesanan</span>
               </button>
             ) : (
-              <div className="flex-1 max-w-xs py-3.5 px-4 rounded-2xl bg-slate-200 text-slate-600 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2">
+              <div className="shrink-0 py-3 px-4 rounded-2xl bg-slate-200 text-slate-600 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 whitespace-nowrap">
                 {isHolidayClosed ? (
                   <>
-                    <CalendarOff className="w-4 h-4 text-amber-600" />
-                    <span>Kafe Sedang Libur</span>
+                    <CalendarOff className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Kafe Libur</span>
                   </>
                 ) : (
                   <>
-                    <Lock className="w-4 h-4 text-rose-600" />
-                    <span>Pemesanan Tutup</span>
+                    <Lock className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>Tutup</span>
                   </>
                 )}
               </div>

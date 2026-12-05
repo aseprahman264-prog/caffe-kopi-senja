@@ -1,18 +1,20 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { Poppins, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { CafeProvider } from '@/context/CafeContext';
 
-const jakarta = Plus_Jakarta_Sans({
+const poppins = Poppins({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-jakarta',
+  variable: '--font-poppins',
+  display: 'swap',
 });
 
 const jetbrains = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['500', '700'],
   variable: '--font-mono',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -21,8 +23,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${jakarta.variable} ${jetbrains.variable}`}>
-      <body className={`${jakarta.className} antialiased bg-slate-50 text-slate-900`}>
+    <html lang="id" className={`${poppins.variable} ${jetbrains.variable}`}>
+      <body className={`${poppins.className} antialiased bg-slate-50 text-slate-900`}>
         <CafeProvider>{children}</CafeProvider>
       </body>
     </html>
