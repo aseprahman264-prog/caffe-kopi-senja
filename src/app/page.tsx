@@ -77,6 +77,17 @@ export default function CustomerPage() {
     return (highlighted.length >= 4 ? highlighted : available).slice(0, 4);
   }, [menus]);
 
+  // Pesanan milik sesi pelanggan saat ini saja (tidak bocor ke tamu baru di meja yang sama)
+  const latestActiveOrder = useMemo(() => {
+    if (!customer || isHydrated === false) return undefined;
+    return orders.find(
+      (o) =>
+        o.tableNumber === customer.tableNumber &&
+        o.customerName.trim().toLowerCase() === customer.name.trim().toLowerCase() &&
+        !o.id.startsWith('POS-')
+    );
+  }, [orders, customer, isHydrated]);
+
   if (!isHydrated) {
     return <div className="min-h-screen bg-white" />;
   }
@@ -103,8 +114,6 @@ export default function CustomerPage() {
     (sum, item) => sum + (item.menu.price + item.addonPrice) * item.qty,
     0
   );
-
-  const latestActiveOrder = orders.find((o) => o.tableNumber === customer.tableNumber);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100/75 text-slate-900">

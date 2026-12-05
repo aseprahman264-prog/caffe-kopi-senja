@@ -63,6 +63,8 @@ export type {
 };
 export { DEFAULT_CATEGORIES, DEFAULT_SETTINGS };
 
+const ACTIVE_ORDER_STORAGE_KEY = 'cafe_active_order_id_v2';
+
 const CafeContext = createContext<CafeContextType | undefined>(undefined);
 
 interface ClockSnapshot {
@@ -424,8 +426,20 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
   const saveCustomerSession = async (session: CustomerSession) => {
     const formattedTable = session.tableNumber.trim().padStart(2, '0');
     const cleanSession = { name: session.name.trim(), tableNumber: formattedTable };
+
+    const isSameSession =
+      customer &&
+      customer.name.trim().toLowerCase() === cleanSession.name.toLowerCase() &&
+      customer.tableNumber === cleanSession.tableNumber;
+
     setCustomer(cleanSession);
     localStorage.setItem('cafe_customer_v2', JSON.stringify(cleanSession));
+
+    if (!isSameSession) {
+      localStorage.removeItem(ACTIVE_ORDER_STORAGE_KEY);
+      syncCart([]);
+    }
+
     if (formattedTable !== '00' && cleanSession.name !== 'Mode Preview Admin') {
       await setTableOccupied(formattedTable, true, cleanSession.name);
     }
@@ -434,6 +448,7 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
   const clearCustomerSession = () => {
     setCustomer(null);
     localStorage.removeItem('cafe_customer_v2');
+    localStorage.removeItem(ACTIVE_ORDER_STORAGE_KEY);
   };
 
   const addToCart = (item: Omit<CartItem, 'cartId'>) => {
@@ -508,6 +523,8 @@ export function CafeProvider({ children }: { children: React.ReactNode }) {
         year: 'numeric',
       }),
     };
+
+    localStorage.setItem(ACTIVE_ORDER_STORAGE_KEY, newOrder.id);
 
     syncLocalOrders([newOrder, ...orders]);
     syncCart([]);
