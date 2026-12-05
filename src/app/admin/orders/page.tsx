@@ -15,20 +15,26 @@ import {
   MessageSquare,
   Armchair,
   Printer,
+  LogOut,
+  Inbox,
 } from 'lucide-react';
 
 export default function AdminOrdersPage() {
-  const { orders, updateOrderStatus } = useCafe();
-  const [orderFilter, setOrderFilter] = useState<'active' | 'completed' | 'all'>('active');
+  const { orders, settings, updateOrderStatus, setTableOccupied } = useCafe();
+  const [orderFilter, setOrderFilter] = useState<'incoming' | 'processing' | 'completed'>('incoming');
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
 
   const activeOrders = orders.filter((o) => o.status !== 'completed');
-  const completedOrders = orders.filter((o) => o.status === 'completed');
+  const occupiedList = settings.occupiedTables || [];
 
+  // Logika filter:
+  // - Semua Pesanan ('incoming'): hanya pesanan aktif yang masuk (pending, preparing, ready) — tidak termasuk yang selesai
+  // - Diproses ('processing'): pesanan yang sedang diracik / siap antar (preparing, ready)
+  // - Selesai ('completed'): arsip pesanan yang sudah selesai
   const displayedOrders = orders.filter((o) => {
-    if (orderFilter === 'active') return o.status !== 'completed';
-    if (orderFilter === 'completed') return o.status === 'completed';
-    return true;
+    if (orderFilter === 'incoming') return o.status !== 'completed';
+    if (orderFilter === 'processing') return o.status === 'preparing' || o.status === 'ready';
+    return o.status === 'completed';
   });
 
   const statusMeta: Record<
@@ -61,27 +67,53 @@ export default function AdminOrdersPage() {
     },
   };
 
+  const filterBadges = [
+    {
+      id: 'incoming' as const,
+      label: 'Semua Pesanan',
+      icon: Inbox,
+      activeStyle: 'bg-sky-600 border-sky-600 text-white shadow-2xs',
+      idleIconColor: 'text-sky-600',
+    },
+    {
+      id: 'processing' as const,
+      label: 'Diproses',
+      icon: ChefHat,
+      activeStyle: 'bg-amber-500 border-amber-500 text-white shadow-2xs',
+      idleIconColor: 'text-amber-500',
+    },
+    {
+      id: 'completed' as const,
+      label: 'Selesai',
+      icon: CheckCircle2,
+      activeStyle: 'bg-emerald-600 border-emerald-600 text-white shadow-2xs',
+      idleIconColor: 'text-emerald-600',
+    },
+  ];
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-8">
+      {/* Barisan Pill / Badge Filter Ringkas Ala PPOB */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {[
-          { id: 'active', label: `Perlu Diproses (${activeOrders.length})` },
-          { id: 'completed', label: `Selesai (${completedOrders.length})` },
-          { id: 'all', label: `Semua (${orders.length})` },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setOrderFilter(tab.id as 'active' | 'completed' | 'all')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold border whitespace-nowrap active:scale-95 transition cursor-pointer ${
-              orderFilter === tab.id
-                ? 'bg-sky-600 border-sky-600 text-white shadow-2xs'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        {filterBadges.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = orderFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setOrderFilter(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-extrabold whitespace-nowrap active:scale-95 transition cursor-pointer ${
+                isActive
+                  ? tab.activeStyle
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : tab.idleIconColor}`} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {displayedOrders.length === 0 ? (
@@ -101,6 +133,14 @@ export default function AdminOrdersPage() {
           {displayedOrders.map((order) => {
             const meta = statusMeta[order.status];
             const StatusIcon = meta.icon;
+            const formattedTable = order.tableNumber.padStart(2, '0');
+
+            // Kursi dianggap terisi jika masih ada pesanan belum selesai ATAU belum dikosongkan kasir
+            const hasUnfinishedOrderOnTable = activeOrders.some(
+              (o) => o.tableNumber.padStart(2, '0') === formattedTable
+            );
+            const isSeatStillOccupied =
+              hasUnfinishedOrderOnTable || occupiedList.includes(formattedTable);
 
             return (
               <div
@@ -110,17 +150,38 @@ export default function AdminOrdersPage() {
                 <div className="space-y-3.5">
                   <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200/80 text-sky-700 flex flex-col items-center justify-center shrink-0">
-                        <Armchair className="w-4 h-4 text-sky-600" />
+                      <div
+                        className={`w-12 h-12 rounded-2xl border flex flex-col items-center justify-center shrink-0 ${
+                          isSeatStillOccupied
+                            ? 'bg-rose-50 border-rose-200/90 text-rose-700'
+                            : 'bg-sky-50 border-sky-200/80 text-sky-700'
+                        }`}
+                      >
+                        <Armchair
+                          className={`w-4 h-4 ${
+                            isSeatStillOccupied ? 'text-rose-600' : 'text-sky-600'
+                          }`}
+                        />
                         <span className="text-xs font-extrabold leading-none mt-0.5">
-                          #{order.tableNumber}
+                          #{formattedTable}
                         </span>
                       </div>
                       <div>
-                        <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
-                          {order.customerName}
-                        </h3>
-                        <p className="text-[11px] text-slate-400 font-mono">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                            {order.customerName}
+                          </h3>
+                          {isSeatStillOccupied ? (
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80">
+                              Kursi Terisi
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                              Meja Kosong
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-400 font-mono mt-0.5">
                           {order.id} • {order.createdAt}
                         </p>
                       </div>
@@ -178,18 +239,20 @@ export default function AdminOrdersPage() {
                     </p>
                   </div>
 
-                  {/* Baris Tombol Aksi: Cetak Struk + Update Status */}
+                  {/* Baris Tombol Aksi: Cetak Struk + Status Pesanan / Kosongkan Meja Terpisah */}
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setReceiptOrder(order)}
                       aria-label="Cetak Struk Thermal"
                       className={`${
-                        order.status === 'completed' ? 'w-full py-3' : 'px-3.5 py-3.5'
+                        order.status === 'completed' && !isSeatStillOccupied
+                          ? 'w-full py-3'
+                          : 'px-3.5 py-3.5'
                       } rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer shrink-0`}
                     >
                       <Printer className="w-4 h-4 text-slate-700" />
-                      <span>{order.status === 'completed' ? 'Cetak Ulang Struk' : 'Struk'}</span>
+                      <span>{order.status === 'completed' ? 'Cetak Struk' : 'Struk'}</span>
                     </button>
 
                     {order.status === 'pending' && (
@@ -222,6 +285,18 @@ export default function AdminOrdersPage() {
                       >
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>Selesaikan</span>
+                      </button>
+                    )}
+
+                    {/* Tombol Terpisah: Kosongkan Kursi Meja saat Tamu Pulang */}
+                    {order.status === 'completed' && isSeatStillOccupied && (
+                      <button
+                        type="button"
+                        onClick={() => setTableOccupied(formattedTable, false)}
+                        className="flex-1 py-3.5 px-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span>Kosongkan Meja #{formattedTable}</span>
                       </button>
                     )}
                   </div>

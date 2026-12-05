@@ -16,7 +16,6 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Kopi Senja & Ruang | Self-Order & POS System',
   description: 'Sistem pemesanan kafe digital dan dashboard kasir real-time.',
 };
 

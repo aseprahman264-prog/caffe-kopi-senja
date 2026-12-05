@@ -1,4 +1,22 @@
-export type Category = 'Coffee' | 'Non-Coffee' | 'Snacks' | 'Main Course';
+export type Category = string;
+
+export interface CategoryConfig {
+  id: string;
+  label: string;
+  iconName: 'Coffee' | 'CupSoda' | 'Croissant' | 'UtensilsCrossed' | 'Cake' | 'IceCream' | 'Pizza' | 'Sparkles';
+  colorTheme: 'amber' | 'emerald' | 'sky' | 'rose' | 'violet' | 'teal';
+}
+
+export interface MenuOptionGroup {
+  id: string;
+  title: string;
+  choices: string[];
+}
+
+export interface MenuAddonOption {
+  name: string;
+  price: number;
+}
 
 export interface MenuItem {
   id: string;
@@ -7,20 +25,23 @@ export interface MenuItem {
   price: number;
   category: Category;
   image: string;
+  images?: string[];
   available: boolean;
   rating: number;
   reviewsCount: number;
   prepTime: string;
   badge?: 'Best Seller' | 'Chef Pick' | 'New';
+  optionGroups?: MenuOptionGroup[];
+  customAddons?: MenuAddonOption[];
 }
 
 export interface CartItem {
   cartId: string;
   menu: MenuItem;
   qty: number;
-  variant?: string;      // Ice / Hot atau Level Pedas
-  sugarOrSize?: string;  // Normal / Less Sugar atau Regular / Large
-  addons: string[];      // Extra Shot, Oat Milk, dll
+  variant?: string;
+  sugarOrSize?: string;
+  addons: string[];
   addonPrice: number;
   notes?: string;
 }
@@ -36,6 +57,7 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: 'QRIS' | 'Kasir';
   createdAt: string;
+  orderDate?: string;
   rating?: number;
   reviewComment?: string;
 }

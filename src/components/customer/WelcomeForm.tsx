@@ -21,14 +21,20 @@ import {
   BellRing,
   UserCheck,
   Utensils,
+  TicketPercent,
+  Lock,
+  CalendarOff,
 } from 'lucide-react';
 
 interface WelcomeFormProps {
   initialTable?: string;
 }
 
+const CURRENT_YEAR = 2026;
+
 export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
-  const { saveCustomerSession, settings, orders, cafeRatingSummary } = useCafe();
+  const { saveCustomerSession, settings, storeStatusInfo, orders, cafeRatingSummary } =
+    useCafe();
   const [name, setName] = useState('');
   const [manualTable, setManualTable] = useState('');
   const [activeTrackStep, setActiveTrackStep] = useState(0);
@@ -53,8 +59,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     const map: Record<string, { customerName: string; source: 'order' | 'manual' }> = {};
 
     orders.forEach((order) => {
-      if (order.status !== 'completed') {
-        const key = order.tableNumber.padStart(2, '0');
+      const rawTable = order.tableNumber?.trim().toUpperCase();
+      if (order.status !== 'completed' && rawTable && rawTable !== 'TAKEAWAY' && rawTable !== '00') {
+        const key = rawTable.padStart(2, '0');
         map[key] = {
           customerName: order.customerName,
           source: 'order',
@@ -62,20 +69,26 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
       }
     });
 
-    const manualOccupied =
-      (settings as unknown as { occupiedTables?: string[] }).occupiedTables || [];
+    const manualOccupied = settings.occupiedTables || [];
+    const guestNames = settings.tableGuests || {};
     manualOccupied.forEach((t) => {
-      const key = t.padStart(2, '0');
+      const clean = t.trim().toUpperCase();
+      if (!clean || clean === 'TAKEAWAY' || clean === '00') return;
+      const key = clean.padStart(2, '0');
       if (!map[key]) {
         map[key] = {
-          customerName: 'Tamu di Meja',
+          customerName: guestNames[key] || 'Tamu di Meja',
           source: 'manual',
         };
       }
     });
 
     return map;
-  }, [orders, settings]);
+  }, [orders, settings.occupiedTables, settings.tableGuests]);
+
+  const activePromoVoucher = useMemo(() => {
+    return (settings.vouchers || []).find((v) => v.active);
+  }, [settings.vouchers]);
 
   const formattedSelectedTable = activeTable ? activeTable.trim().padStart(2, '0') : '';
   const selectedTableOccupant = formattedSelectedTable
@@ -84,6 +97,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!storeStatusInfo.isOpen) return;
     if (!name.trim() || !activeTable.trim()) return;
     saveCustomerSession({
       name: name.trim(),
@@ -91,7 +105,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     });
   };
 
-  const currentYear = new Date().getFullYear();
+  const isHolidayClosed = !storeStatusInfo.isOpen && Boolean(storeStatusInfo.holidayReason);
 
   const trackingSteps = [
     {
@@ -129,7 +143,6 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     },
   ];
 
-  // Lebar garis progres berjalan sesuai step aktif (15% -> 55% -> 100%)
   const progressWidth = activeTrackStep === 0 ? '15%' : activeTrackStep === 1 ? '55%' : '100%';
   const progressColor =
     activeTrackStep === 0
@@ -142,8 +155,8 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
     <div className="min-h-dvh bg-slate-50 text-slate-900 flex flex-col">
       {/* Top Navbar Bersih Khusus Pelanggan */}
       <header className="bg-white border-b border-slate-100 shrink-0">
-        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
             {settings.logoUrl ? (
               <img
                 src={settings.logoUrl}
@@ -155,23 +168,36 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 <Coffee className="w-5 h-5" />
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight">
+                <span className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight truncate">
                   {settings.cafeName}
                 </span>
-                <Sparkles className="w-4 h-4 text-amber-400 fill-amber-400" />
+                <Sparkles className="w-4 h-4 text-amber-400 fill-amber-400 shrink-0" />
               </div>
-              <span className="text-[11px] text-slate-400 font-medium block">
+              <span className="text-[11px] text-slate-400 font-medium block truncate">
                 {settings.tagline}
               </span>
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-bold">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Kafe Buka</span>
-          </div>
+          {/* Badge Status Buka / Libur / Tutup Real-Time */}
+          {storeStatusInfo.isOpen ? (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-extrabold shrink-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Kafe Buka</span>
+            </div>
+          ) : isHolidayClosed ? (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold shrink-0">
+              <CalendarOff className="w-3.5 h-3.5 text-amber-600" />
+              <span>Kafe Libur</span>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold shrink-0">
+              <span className="w-2 h-2 rounded-full bg-rose-500" />
+              <span>Kafe Tutup</span>
+            </div>
+          )}
         </div>
       </header>
 
@@ -221,7 +247,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400 font-medium">High-Speed WiFi</p>
-                  <p className="text-xs font-extrabold text-slate-800">
+                  <p className="text-xs font-extrabold text-slate-800 truncate">
                     {settings.wifiPassword || 'Free Guest WiFi'}
                   </p>
                 </div>
@@ -246,7 +272,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400 font-medium">Jam Operasional</p>
-                  <p className="text-xs font-extrabold text-slate-800">08.00 – 23.00</p>
+                  <p className="text-xs font-extrabold text-slate-800">
+                    {storeStatusInfo.scheduleLabel}
+                  </p>
                 </div>
               </div>
             </div>
@@ -281,6 +309,62 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                 </div>
               </div>
 
+              {/* Peringatan Jika Toko Sedang Tutup atau Libur */}
+              {!storeStatusInfo.isOpen && (
+                <div
+                  className={`rounded-2xl border p-3.5 flex items-start gap-2.5 ${
+                    isHolidayClosed
+                      ? 'bg-amber-50 border-amber-200 text-amber-950'
+                      : 'bg-rose-50 border-rose-200 text-rose-900'
+                  }`}
+                >
+                  {isHolidayClosed ? (
+                    <CalendarOff className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  )}
+                  <div className="text-xs leading-relaxed">
+                    <p className="font-extrabold">
+                      {isHolidayClosed
+                        ? storeStatusInfo.holidayReason
+                        : 'Pemesanan Online Sedang Tutup'}
+                    </p>
+                    <p
+                      className={`mt-0.5 ${
+                        isHolidayClosed ? 'text-amber-900' : 'text-rose-800'
+                      }`}
+                    >
+                      {settings.closedMessage}
+                    </p>
+                    <p
+                      className={`text-[11px] font-bold mt-1 ${
+                        isHolidayClosed ? 'text-amber-700' : 'text-rose-700'
+                      }`}
+                    >
+                      Jam Operasional Normal: {storeStatusInfo.scheduleLabel}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Highlight Promo Voucher Aktif */}
+              {storeStatusInfo.isOpen && activePromoVoucher && (
+                <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <TicketPercent className="w-3.5 h-3.5" />
+                    </div>
+                    <p className="text-[11px] text-emerald-900 font-medium truncate">
+                      {activePromoVoucher.description ||
+                        `Gunakan kode promo untuk hemat lebih banyak!`}
+                    </p>
+                  </div>
+                  <span className="px-2 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-[10px] font-extrabold tracking-wider shrink-0">
+                    {activePromoVoucher.code}
+                  </span>
+                </div>
+              )}
+
               {selectedTableOccupant && (
                 <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-2.5 text-amber-900">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -289,9 +373,10 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                       Meja #{formattedSelectedTable} Sedang Terisi
                     </p>
                     <p className="text-amber-800 mt-0.5">
-                      Meja ini sedang aktif digunakan ({selectedTableOccupant.customerName}).
-                      Jika kamu duduk bersama di meja ini, silakan lanjutkan pesan atau pilih nomor
-                      meja kosong lainnya.
+                      Meja ini sedang aktif digunakan (
+                      <strong>{selectedTableOccupant.customerName}</strong>). Jika kamu duduk
+                      bersama di meja ini, silakan lanjutkan pesan atau pilih nomor meja kosong
+                      lainnya.
                     </p>
                   </div>
                 </div>
@@ -305,10 +390,11 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                   <input
                     type="text"
                     required
+                    disabled={!storeStatusInfo.isOpen}
                     placeholder="Contoh: Budi Santoso"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition"
+                    className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white disabled:opacity-60 transition"
                   />
                 </div>
 
@@ -353,10 +439,11 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                       min={1}
                       max={totalTables}
                       required
+                      disabled={!storeStatusInfo.isOpen}
                       placeholder={`Ketik nomor meja (1–${totalTables}) atau geser pilihan`}
                       value={manualTable}
                       onChange={(e) => setManualTable(e.target.value)}
-                      className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white transition"
+                      className="w-full mt-1.5 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:bg-white disabled:opacity-60 transition"
                     />
 
                     <div className="mt-2.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
@@ -370,8 +457,9 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
                             <button
                               type="button"
                               key={num}
+                              disabled={!storeStatusInfo.isOpen}
                               onClick={() => setManualTable(num)}
-                              className={`px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 cursor-pointer ${
+                              className={`px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-95 disabled:opacity-60 cursor-pointer ${
                                 isSelected
                                   ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
                                   : isOccupied
@@ -410,10 +498,25 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
+                  disabled={!storeStatusInfo.isOpen}
+                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition shadow-xs cursor-pointer"
                 >
-                  <span>Buka Daftar Menu</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {storeStatusInfo.isOpen ? (
+                    <>
+                      <span>Buka Daftar Menu</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  ) : isHolidayClosed ? (
+                    <>
+                      <CalendarOff className="w-4 h-4" />
+                      <span>Kafe Sedang Libur</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-4 h-4" />
+                      <span>Kafe Sedang Tutup</span>
+                    </>
+                  )}
                 </button>
               </form>
 
@@ -554,7 +657,7 @@ export default function WelcomeForm({ initialTable = '' }: WelcomeFormProps) {
           </span>
         </div>
         <p className="text-[10px] text-slate-400 font-medium">
-          &copy; {currentYear} {settings.cafeName}. Powered by{' '}
+          &copy; {CURRENT_YEAR} {settings.cafeName}. Powered by{' '}
           <span className="font-bold text-emerald-700">{settings.posTitle}</span> — Digital
           Self-Order System
         </p>

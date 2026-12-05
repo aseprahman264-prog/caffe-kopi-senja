@@ -8,13 +8,23 @@ import WelcomeForm from '@/components/customer/WelcomeForm';
 import Navbar from '@/components/customer/Navbar';
 import HeroBanner from '@/components/customer/HeroBanner';
 import OrderTracker from '@/components/customer/OrderTracker';
+import VoucherPromoStrip from '@/components/customer/VoucherPromoStrip';
 import CategoryTabs from '@/components/customer/CategoryTabs';
 import MenuCard from '@/components/customer/MenuCard';
 import Footer from '@/components/customer/Footer';
-import { ShoppingBag, Search, X } from 'lucide-react';
+import { ShoppingCart, Search, X, Lock, CalendarOff } from 'lucide-react';
 
 export default function CustomerPage() {
-  const { menus, cart, orders, customer, saveCustomerSession, isHydrated } = useCafe();
+  const {
+    menus,
+    cart,
+    orders,
+    customer,
+    settings,
+    storeStatusInfo,
+    saveCustomerSession,
+    isHydrated,
+  } = useCafe();
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [scannedTable, setScannedTable] = useState<string>('');
@@ -41,7 +51,6 @@ export default function CustomerPage() {
         const formatted = tableParam.trim().padStart(2, '0');
         setScannedTable(formatted);
 
-        // Jika pelanggan sudah pernah isi nama sebelumnya, langsung update nomor mejanya
         if (customer && customer.tableNumber !== formatted) {
           saveCustomerSession({
             name: customer.name,
@@ -62,6 +71,10 @@ export default function CustomerPage() {
     return <WelcomeForm initialTable={scannedTable} />;
   }
 
+  const isAdminPreview = customer.tableNumber === '00' && customer.name === 'Mode Preview Admin';
+  const canOrder = storeStatusInfo.isOpen || isAdminPreview;
+  const isHolidayClosed = !storeStatusInfo.isOpen && Boolean(storeStatusInfo.holidayReason);
+
   const filteredMenus = menus.filter((m) => {
     const matchCategory = selectedCategory === 'All' || m.category === selectedCategory;
     const matchSearch =
@@ -76,7 +89,6 @@ export default function CustomerPage() {
     0
   );
 
-  // Ambil pesanan terbaru dari meja pelanggan (termasuk yang baru selesai agar form rating muncul)
   const latestActiveOrder = orders.find((o) => o.tableNumber === customer.tableNumber);
 
   return (
@@ -84,11 +96,39 @@ export default function CustomerPage() {
       <Navbar />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-4 pt-3.5 sm:pt-5 pb-6 space-y-3.5 sm:space-y-4">
+        {/* Banner Pemberitahuan Jika Toko Tutup atau Libur Mendadak */}
+        {!storeStatusInfo.isOpen && (
+          <div
+            className={`rounded-2xl border p-3.5 sm:p-4 flex items-start gap-3 ${
+              isHolidayClosed
+                ? 'bg-amber-50 border-amber-200 text-amber-950'
+                : 'bg-rose-50 border-rose-200 text-rose-950'
+            }`}
+          >
+            {isHolidayClosed ? (
+              <CalendarOff className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            ) : (
+              <Lock className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+            )}
+            <div className="text-xs sm:text-sm leading-relaxed">
+              <p className="font-extrabold">
+                {isHolidayClosed
+                  ? storeStatusInfo.holidayReason
+                  : 'Pemesanan Online Sedang Tutup'}
+              </p>
+              <p className="opacity-90 mt-0.5">{settings.closedMessage}</p>
+              <p className="text-[11px] font-bold opacity-80 mt-1">
+                Jam Operasional Normal: {storeStatusInfo.scheduleLabel}
+              </p>
+            </div>
+          </div>
+        )}
+
         <HeroBanner />
 
         <OrderTracker order={latestActiveOrder} />
 
-        {/* Bar Pencarian + Filter Kategori */}
+        {/* Bar Pencarian + Card Voucher + Filter Kategori */}
         <div className="space-y-3 pt-0.5">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -111,6 +151,8 @@ export default function CustomerPage() {
             )}
           </div>
 
+          <VoucherPromoStrip />
+
           <CategoryTabs selected={selectedCategory} onSelect={setSelectedCategory} />
         </div>
 
@@ -127,28 +169,42 @@ export default function CustomerPage() {
       {/* Floating Cart Bar menuju halaman /cart */}
       {cart.length > 0 && (
         <div className="fixed bottom-4 inset-x-3.5 sm:inset-x-4 max-w-lg mx-auto z-40">
-          <Link
-            href="/cart"
-            className="w-full bg-white text-slate-900 p-3.5 rounded-2xl shadow-xl border border-slate-200 flex items-center justify-between hover:bg-slate-50 active:scale-95 transition"
-          >
-            <div className="flex items-center gap-3">
-              <div className="relative bg-emerald-100 p-2.5 rounded-xl">
-                <ShoppingBag className="w-5 h-5 text-emerald-600" />
-                <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center">
-                  {totalQty}
+          {canOrder ? (
+            <Link
+              href="/cart"
+              className="w-full bg-white text-slate-900 p-3.5 rounded-2xl shadow-xl border border-slate-200 flex items-center justify-between hover:bg-slate-50 active:scale-95 transition"
+            >
+              <div className="flex items-center gap-3">
+                <div className="relative bg-emerald-100 p-2.5 rounded-xl">
+                  <ShoppingCart className="w-5 h-5 text-emerald-600" />
+                  <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center">
+                    {totalQty}
+                  </span>
+                </div>
+                <div className="text-left">
+                  <p className="text-[11px] text-slate-400 font-medium">Total Sementara</p>
+                  <p className="font-extrabold text-sm sm:text-base text-slate-900">
+                    Rp {totalCartPrice.toLocaleString('id-ID')}
+                  </p>
+                </div>
+              </div>
+              <span className="font-bold text-xs sm:text-sm bg-emerald-600 text-white px-4 py-2.5 rounded-xl">
+                Lihat Keranjang &rarr;
+              </span>
+            </Link>
+          ) : (
+            <div className="w-full bg-slate-100 text-slate-600 p-3.5 rounded-2xl shadow-lg border border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Lock className="w-4 h-4 text-rose-500 shrink-0" />
+                <span className="text-xs font-extrabold">
+                  {isHolidayClosed ? 'Kafe Sedang Libur' : 'Pemesanan Online Tutup'}
                 </span>
               </div>
-              <div className="text-left">
-                <p className="text-[11px] text-slate-400 font-medium">Total Sementara</p>
-                <p className="font-extrabold text-sm sm:text-base text-slate-900">
-                  Rp {totalCartPrice.toLocaleString('id-ID')}
-                </p>
-              </div>
+              <span className="text-[11px] font-bold text-slate-500">
+                Buka {storeStatusInfo.scheduleLabel}
+              </span>
             </div>
-            <span className="font-bold text-xs sm:text-sm bg-emerald-600 text-white px-4 py-2.5 rounded-xl">
-              Lihat Keranjang &rarr;
-            </span>
-          </Link>
+          )}
         </div>
       )}
     </div>

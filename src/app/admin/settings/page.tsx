@@ -1,79 +1,88 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { useCafe, DEFAULT_SETTINGS, CafeSettings } from '@/context/CafeContext';
+import {
+  useCafe,
+  DEFAULT_SETTINGS,
+  CafeSettings,
+  StoreOperatingMode,
+  SpecialHoliday,
+  PromoVoucher,
+} from '@/context/CafeContext';
+import BrandLoader from '@/components/common/BrandLoader';
+import AdminActionFeedback, {
+  AdminFeedbackData,
+} from '@/components/admin/AdminActionFeedback';
+import BrandingSettingsTab from '@/components/admin/settings/BrandingSettingsTab';
+import OperationsSettingsTab from '@/components/admin/settings/OperationsSettingsTab';
+import ShiftTeamSettingsTab from '@/components/admin/settings/ShiftTeamSettingsTab';
+import VouchersSettingsTab from '@/components/admin/settings/VouchersSettingsTab';
 import {
   Store,
-  UploadCloud,
   Coffee,
   Save,
-  CheckCircle2,
   RotateCcw,
-  KeyRound,
-  Armchair,
   Sparkles,
-  ImagePlus,
-  Trash2,
-  Wifi,
   ExternalLink,
-  Images,
-  X,
   Loader2,
+  Palette,
+  Clock,
+  Users,
+  TicketPercent,
 } from 'lucide-react';
 
-const MAX_BANNER_SLIDES = 5;
+type SettingsTabKey = 'branding' | 'operations' | 'team' | 'vouchers';
 
 export default function AdminSettingsPage() {
   const { settings, updateSettings, isHydrated } = useCafe();
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 3500);
-  };
+  const [feedback, setFeedback] = useState<AdminFeedbackData | null>(null);
+  const [resetVersion, setResetVersion] = useState(0);
 
   if (!isHydrated) {
-    return (
-      <div className="py-16 flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
-      </div>
-    );
+    return <BrandLoader subtitle="Memuat Pengaturan Kafe..." />;
   }
-
-  const formKey = `${settings.cafeName}-${settings.posTitle}-${settings.tableCount}-${settings.adminPin}-${settings.logoUrl.length}-${settings.heroBanners.length}`;
 
   return (
     <>
-      {/* Floating Alert Toast di Bagian Atas Layar (Tidak Terpengaruh Form Reset) */}
-      {toastMessage && (
-        <div className="fixed top-5 inset-x-4 max-w-md mx-auto z-50 bg-emerald-600 text-white px-4 py-3.5 rounded-2xl shadow-xl border border-emerald-500 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-3 duration-200">
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-5 h-5 shrink-0" />
-            <span className="text-xs sm:text-sm font-extrabold">{toastMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            className="p-1 rounded-lg hover:bg-emerald-700/80 text-white/90 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+      <AdminActionFeedback
+        feedback={feedback}
+        onClose={() => setFeedback(null)}
+      />
 
       <SettingsForm
-        key={formKey}
+        key={resetVersion}
         initialSettings={settings}
         onSave={async (newSettings) => {
           await updateSettings(newSettings);
-          showToast('Pengaturan kafe berhasil disimpan!');
+          if (newSettings.activeCashier) {
+            sessionStorage.setItem('cafe_admin_staff', newSettings.activeCashier);
+          }
+          setFeedback({
+            id: Date.now(),
+            type: 'success',
+            loadingText: 'Menyimpan Pengaturan...',
+            title: 'Pengaturan Disimpan!',
+            message:
+              'Identitas kafe, jadwal buka & hari libur, tim shift, dan kode voucher berhasil diperbarui.',
+          });
         }}
         onReset={async () => {
-          await updateSettings(DEFAULT_SETTINGS);
-          showToast('Pengaturan dikembalikan ke bawaan awal!');
+          await updateSettings({
+            ...DEFAULT_SETTINGS,
+            categories: settings.categories || DEFAULT_SETTINGS.categories,
+            occupiedTables: settings.occupiedTables || [],
+            tableGuests: settings.tableGuests || {},
+          });
+          setResetVersion((v) => v + 1);
+          setFeedback({
+            id: Date.now(),
+            type: 'warning',
+            loadingText: 'Mereset Pengaturan...',
+            title: 'Kembali ke Bawaan Awal',
+            message:
+              'Seluruh identitas kafe dan pengaturan aplikasi telah dikembalikan ke konfigurasi default.',
+          });
         }}
       />
     </>
@@ -89,6 +98,9 @@ function SettingsForm({
   onSave: (newSettings: CafeSettings) => Promise<void>;
   onReset: () => Promise<void>;
 }) {
+  const [activeTab, setActiveTab] = useState<SettingsTabKey>('branding');
+
+  // Tab 1: Branding
   const [cafeName, setCafeName] = useState(initialSettings.cafeName);
   const [posTitle, setPosTitle] = useState(initialSettings.posTitle);
   const [tagline, setTagline] = useState(initialSettings.tagline);
@@ -97,86 +109,66 @@ function SettingsForm({
   const [wifiPassword, setWifiPassword] = useState(
     initialSettings.wifiPassword || DEFAULT_SETTINGS.wifiPassword
   );
+
+  // Tab 2: Operasional, Jam Buka/Tutup & Hari Libur
+  const [storeMode, setStoreMode] = useState<StoreOperatingMode>(
+    initialSettings.storeMode || 'auto'
+  );
+  const [openTime, setOpenTime] = useState(initialSettings.openTime || '08:00');
+  const [closeTime, setCloseTime] = useState(initialSettings.closeTime || '22:00');
+  const [closedMessage, setClosedMessage] = useState(
+    initialSettings.closedMessage || DEFAULT_SETTINGS.closedMessage
+  );
+  const [weeklyHolidays, setWeeklyHolidays] = useState<number[]>(
+    initialSettings.weeklyHolidays || []
+  );
+  const [specialHolidays, setSpecialHolidays] = useState<SpecialHoliday[]>(
+    initialSettings.specialHolidays || []
+  );
   const [tableCount, setTableCount] = useState(String(initialSettings.tableCount));
   const [adminPin, setAdminPin] = useState(initialSettings.adminPin);
+
+  // Tab 3: Tim Shift
+  const [cashiers, setCashiers] = useState<string[]>(
+    initialSettings.cashiers && initialSettings.cashiers.length > 0
+      ? initialSettings.cashiers
+      : DEFAULT_SETTINGS.cashiers
+  );
+  const [managers, setManagers] = useState<string[]>(
+    initialSettings.managers && initialSettings.managers.length > 0
+      ? initialSettings.managers
+      : DEFAULT_SETTINGS.managers
+  );
+  const [activeCashier, setActiveCashier] = useState<string>(
+    initialSettings.activeCashier || initialSettings.cashiers?.[0] || DEFAULT_SETTINGS.activeCashier
+  );
+  const [activeManager, setActiveManager] = useState<string>(
+    initialSettings.activeManager || initialSettings.managers?.[0] || DEFAULT_SETTINGS.activeManager
+  );
+
+  // Tab 4: Kode Voucher
+  const [vouchers, setVouchers] = useState<PromoVoucher[]>(
+    initialSettings.vouchers || DEFAULT_SETTINGS.vouchers
+  );
+
   const [isSaving, setIsSaving] = useState(false);
-
-  const logoInputRef = useRef<HTMLInputElement | null>(null);
-  const bannerInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !file.type.startsWith('image/')) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new window.Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_SIZE = 256;
-        const scale = img.width > MAX_SIZE ? MAX_SIZE / img.width : 1;
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          setLogoUrl(canvas.toDataURL('image/png', 0.9));
-        }
-      };
-      img.src = event.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleMultiBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
-    if (files.length === 0) return;
-
-    const remainingSlots = MAX_BANNER_SLIDES - heroBanners.length;
-    const selectedFiles = files.slice(0, remainingSlots);
-
-    const compressFile = (file: File): Promise<string> =>
-      new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const img = new window.Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const MAX_WIDTH = 1100;
-            const scale = img.width > MAX_WIDTH ? MAX_WIDTH / img.width : 1;
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              resolve(canvas.toDataURL('image/jpeg', 0.8));
-            } else {
-              resolve('');
-            }
-          };
-          img.src = event.target?.result as string;
-        };
-        reader.readAsDataURL(file);
-      });
-
-    const compressedImages = (await Promise.all(selectedFiles.map(compressFile))).filter(Boolean);
-    setHeroBanners((prev) => [...prev, ...compressedImages].slice(0, MAX_BANNER_SLIDES));
-    e.target.value = '';
-  };
-
-  const handleRemoveSlide = (indexToRemove: number) => {
-    setHeroBanners((prev) => prev.filter((_, idx) => idx !== indexToRemove));
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     try {
       const parsedTables = Math.max(1, Math.min(100, Number(tableCount) || 15));
+      const cleanCashiers = cashiers.length > 0 ? cashiers : DEFAULT_SETTINGS.cashiers;
+      const cleanManagers = managers.length > 0 ? managers : DEFAULT_SETTINGS.managers;
+      const resolvedCashier = cleanCashiers.includes(activeCashier)
+        ? activeCashier
+        : cleanCashiers[0];
+      const resolvedManager = cleanManagers.includes(activeManager)
+        ? activeManager
+        : cleanManagers[0];
 
       await onSave({
+        ...initialSettings,
         cafeName: cafeName.trim() || DEFAULT_SETTINGS.cafeName,
         posTitle: posTitle.trim() || DEFAULT_SETTINGS.posTitle,
         tagline: tagline.trim() || DEFAULT_SETTINGS.tagline,
@@ -185,6 +177,18 @@ function SettingsForm({
         wifiPassword: wifiPassword.trim() || DEFAULT_SETTINGS.wifiPassword,
         tableCount: parsedTables,
         adminPin: adminPin.trim() || '1234',
+        categories: initialSettings.categories || DEFAULT_SETTINGS.categories,
+        cashiers: cleanCashiers,
+        managers: cleanManagers,
+        activeCashier: resolvedCashier,
+        activeManager: resolvedManager,
+        storeMode,
+        openTime: openTime || '08:00',
+        closeTime: closeTime || '22:00',
+        closedMessage: closedMessage.trim() || DEFAULT_SETTINGS.closedMessage,
+        weeklyHolidays,
+        specialHolidays,
+        vouchers,
       });
     } finally {
       setIsSaving(false);
@@ -202,298 +206,181 @@ function SettingsForm({
     }
   };
 
+  const tabs: Array<{ key: SettingsTabKey; label: string; icon: React.ReactNode }> = [
+    {
+      key: 'branding',
+      label: 'Identitas & Branding',
+      icon: <Palette className="w-4 h-4" />,
+    },
+    {
+      key: 'operations',
+      label: 'Jam Buka & Hari Libur',
+      icon: <Clock className="w-4 h-4" />,
+    },
+    {
+      key: 'team',
+      label: 'Tim Shift (Kasir & Manager)',
+      icon: <Users className="w-4 h-4" />,
+    },
+    {
+      key: 'vouchers',
+      label: `Kode Voucher (${vouchers.filter((v) => v.active).length})`,
+      icon: <TicketPercent className="w-4 h-4" />,
+    },
+  ];
+
   return (
-    <div className="space-y-5">
-      {/* Live Preview Banner */}
+    <div className="space-y-5 pb-8">
+      {/* Live Preview Ringkas */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <Link
           href="/?preview=admin"
           target="_blank"
-          className="group bg-white rounded-3xl border border-slate-200/80 hover:border-emerald-400 p-4 sm:p-5 flex items-center justify-between gap-3.5 shadow-2xs transition"
+          className="group bg-white rounded-3xl border border-slate-200/80 hover:border-emerald-400 p-4 flex items-center justify-between gap-3.5 shadow-2xs transition"
         >
           <div className="flex items-center gap-3.5 min-w-0">
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt="Logo Pelanggan"
-                className="w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0"
+                className="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0"
               />
             ) : (
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                <Coffee className="w-6 h-6" />
+              <div className="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                <Coffee className="w-5 h-5" />
               </div>
             )}
             <div className="min-w-0">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                Preview Halaman Pelanggan
+                Preview Pelanggan • {openTime}–{closeTime} WIB
               </span>
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base truncate mt-1">
+              <h3 className="font-extrabold text-slate-900 text-sm truncate mt-1">
                 {cafeName || 'Nama Kafe'}
               </h3>
-              <p className="text-xs text-slate-500 truncate">{tagline || 'Tagline kafe'}</p>
             </div>
           </div>
 
-          <span className="w-9 h-9 rounded-xl bg-emerald-50 group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
+          <span className="w-8 h-8 rounded-xl bg-emerald-50 group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white flex items-center justify-center shrink-0 transition">
             <ExternalLink className="w-4 h-4" />
           </span>
         </Link>
 
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 flex items-center gap-3.5 shadow-2xs">
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-4 flex items-center gap-3.5 shadow-2xs">
           {logoUrl ? (
             <img
               src={logoUrl}
               alt="Logo POS"
-              className="w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0"
+              className="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0"
             />
           ) : (
-            <div className="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-              <Store className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+              <Store className="w-5 h-5" />
             </div>
           )}
           <div className="min-w-0">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">
-              Preview Panel Admin / POS
+              Shift Aktif Sekarang
             </span>
             <div className="flex items-center gap-1 mt-1">
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base truncate">
+              <h3 className="font-extrabold text-slate-900 text-sm truncate">
                 {posTitle || 'Nama Sistem POS'}
               </h3>
               <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
             </div>
             <p className="text-xs text-slate-500 truncate">
-              {tableCount || 15} Meja •{' '}
-              {heroBanners.length > 0 ? `${heroBanners.length} Slide Banner` : '3 Slide Default'} •
-              PIN: {adminPin || '1234'}
+              Kasir: <strong className="text-slate-700">{activeCashier}</strong> • Manager:{' '}
+              <strong className="text-slate-700">{activeManager}</strong>
             </p>
           </div>
         </div>
       </div>
 
-      {/* Form Pengaturan White-Label */}
+      {/* Form Bertab */}
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-6"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Kolom Kiri: Upload Logo & Multi-Slide Banner */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="space-y-2">
-              <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                <ImagePlus className="w-4 h-4 text-emerald-600" /> Logo Kafe / Brand (Ikon Web)
-              </label>
-
-              <input
-                ref={logoInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleLogoUpload}
-                className="hidden"
-              />
-
-              <div
-                onClick={() => logoInputRef.current?.click()}
-                className="cursor-pointer rounded-3xl border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/40 p-4 flex flex-col items-center justify-center text-center transition h-36 relative overflow-hidden"
+        {/* Navigasi Tab */}
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/60">
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`flex-1 min-w-[150px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+                  isActive
+                    ? 'bg-white text-emerald-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
               >
-                {logoUrl ? (
-                  <div className="space-y-2 flex flex-col items-center">
-                    <img
-                      src={logoUrl}
-                      alt="Logo Kafe"
-                      className="w-16 h-16 rounded-2xl object-cover border border-slate-200 shadow-xs"
-                    />
-                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
-                      <UploadCloud className="w-3.5 h-3.5" /> Ganti Logo
-                    </span>
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                      <UploadCloud className="w-5 h-5" />
-                    </div>
-                    <p className="text-xs font-extrabold text-slate-800">Upload Logo Kafe</p>
-                    <p className="text-[11px] text-slate-400">Rasio 1:1 (PNG / JPG)</p>
-                  </div>
-                )}
-              </div>
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-              {logoUrl && (
-                <button
-                  type="button"
-                  onClick={() => setLogoUrl('')}
-                  className="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Hapus Logo
-                </button>
-              )}
-            </div>
+        {/* Konten Tab Aktif */}
+        <div>
+          {activeTab === 'branding' && (
+            <BrandingSettingsTab
+              cafeName={cafeName}
+              setCafeName={setCafeName}
+              posTitle={posTitle}
+              setPosTitle={setPosTitle}
+              tagline={tagline}
+              setTagline={setTagline}
+              wifiPassword={wifiPassword}
+              setWifiPassword={setWifiPassword}
+              logoUrl={logoUrl}
+              setLogoUrl={setLogoUrl}
+              heroBanners={heroBanners}
+              setHeroBanners={setHeroBanners}
+            />
+          )}
 
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                  <Images className="w-4 h-4 text-sky-600" /> Foto Slide Banner Promo
-                </label>
-                <span className="text-[11px] font-extrabold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">
-                  {heroBanners.length} / {MAX_BANNER_SLIDES} Slide
-                </span>
-              </div>
+          {activeTab === 'operations' && (
+            <OperationsSettingsTab
+              storeMode={storeMode}
+              setStoreMode={setStoreMode}
+              openTime={openTime}
+              setOpenTime={setOpenTime}
+              closeTime={closeTime}
+              setCloseTime={setCloseTime}
+              closedMessage={closedMessage}
+              setClosedMessage={setClosedMessage}
+              weeklyHolidays={weeklyHolidays}
+              setWeeklyHolidays={setWeeklyHolidays}
+              specialHolidays={specialHolidays}
+              setSpecialHolidays={setSpecialHolidays}
+              tableCount={tableCount}
+              setTableCount={setTableCount}
+              adminPin={adminPin}
+              setAdminPin={setAdminPin}
+            />
+          )}
 
-              <input
-                ref={bannerInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleMultiBannerUpload}
-                className="hidden"
-              />
+          {activeTab === 'team' && (
+            <ShiftTeamSettingsTab
+              cashiers={cashiers}
+              setCashiers={setCashiers}
+              managers={managers}
+              setManagers={setManagers}
+              activeCashier={activeCashier}
+              setActiveCashier={setActiveCashier}
+              activeManager={activeManager}
+              setActiveManager={setActiveManager}
+            />
+          )}
 
-              {heroBanners.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
-                  {heroBanners.map((slideSrc, idx) => (
-                    <div
-                      key={idx}
-                      className="relative group rounded-2xl overflow-hidden border border-slate-200 aspect-video bg-slate-100"
-                    >
-                      <img
-                        src={slideSrc}
-                        alt={`Slide ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/75 text-white text-[9px] font-extrabold">
-                        Slide {idx + 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSlide(idx)}
-                        aria-label={`Hapus Slide ${idx + 1}`}
-                        className="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center shadow-xs transition cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {heroBanners.length < MAX_BANNER_SLIDES && (
-                <div
-                  onClick={() => bannerInputRef.current?.click()}
-                  className="cursor-pointer rounded-3xl border-2 border-dashed border-slate-300 hover:border-sky-500 bg-slate-50 hover:bg-sky-50/40 p-4 flex flex-col items-center justify-center text-center transition h-32"
-                >
-                  <div className="w-9 h-9 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center mb-1.5">
-                    <UploadCloud className="w-5 h-5" />
-                  </div>
-                  <p className="text-xs font-extrabold text-slate-800">
-                    {heroBanners.length === 0
-                      ? 'Upload Foto Slide Banner (Bisa Banyak)'
-                      : 'Tambah Foto Slide Lagi'}
-                  </p>
-                  <p className="text-[11px] text-slate-400">
-                    Pilih 1–{MAX_BANNER_SLIDES - heroBanners.length} foto landscape sekaligus
-                  </p>
-                </div>
-              )}
-
-              {heroBanners.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setHeroBanners([])}
-                  className="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Hapus Semua Slide (Pakai 3 Slide Default)
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Kolom Kanan: Identitas Teks & Konfigurasi Operasional */}
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-            <div>
-              <label className="text-xs font-extrabold text-slate-700">
-                Nama Kafe (Tampil di Pelanggan)
-              </label>
-              <input
-                type="text"
-                required
-                value={cafeName}
-                onChange={(e) => setCafeName(e.target.value)}
-                placeholder="Contoh: Kopi Nusantara Roastery"
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-extrabold text-slate-700">
-                Nama Sistem POS (Tampil di Admin)
-              </label>
-              <input
-                type="text"
-                required
-                value={posTitle}
-                onChange={(e) => setPosTitle(e.target.value)}
-                placeholder="Contoh: Nusantara POS"
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:bg-white"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="text-xs font-extrabold text-slate-700">
-                Tagline / Alamat Singkat Kafe
-              </label>
-              <input
-                type="text"
-                required
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-                placeholder="Contoh: Artisan Coffee & Eatery • Jl. Sudirman No. 12"
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-500 focus:bg-white"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                <Wifi className="w-3.5 h-3.5 text-sky-600" /> Password WiFi Pelanggan
-              </label>
-              <input
-                type="text"
-                required
-                value={wifiPassword}
-                onChange={(e) => setWifiPassword(e.target.value)}
-                placeholder="Contoh: kopisenja2026"
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold focus:outline-none focus:border-emerald-500 focus:bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                <Armchair className="w-3.5 h-3.5 text-emerald-600" /> Jumlah Nomor Meja
-              </label>
-              <input
-                type="number"
-                required
-                min={1}
-                max={100}
-                value={tableCount}
-                onChange={(e) => setTableCount(e.target.value)}
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold focus:outline-none focus:border-emerald-500 focus:bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-amber-500" /> PIN Login Kasir
-              </label>
-              <input
-                type="text"
-                required
-                maxLength={8}
-                value={adminPin}
-                onChange={(e) => setAdminPin(e.target.value)}
-                placeholder="1234"
-                className="w-full mt-1.5 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold focus:outline-none focus:border-emerald-500 focus:bg-white"
-              />
-            </div>
-          </div>
+          {activeTab === 'vouchers' && (
+            <VouchersSettingsTab
+              vouchers={vouchers}
+              setVouchers={setVouchers}
+            />
+          )}
         </div>
 
         {/* Footer Tombol Simpan */}

@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCafe } from '@/context/CafeContext';
 import AdminLogin from '@/components/admin/AdminLogin';
+import BrandLoader from '@/components/common/BrandLoader';
+import ManualPosModal from '@/components/admin/ManualPosModal';
 import {
   Coffee,
   LogOut,
@@ -15,26 +17,161 @@ import {
   Settings,
   Store,
   Sparkles,
-  Loader2,
   QrCode,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Bell,
+  BellOff,
+  PlusCircle,
+  Power,
+  UserCheck,
 } from 'lucide-react';
+
+const SIDEBAR_STORAGE_KEY = 'cafe_admin_sidebar_collapsed_v1';
+const SOUND_MUTE_STORAGE_KEY = 'cafe_admin_sound_muted_v1';
+
+function playNewOrderChime() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    [587.33, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.18, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.45);
+    });
+  } catch {
+    // Abaikan jika browser memblokir autoplay audio sebelum interaksi
+  }
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { menus, orders, settings, isHydrated } = useCafe();
+  const { menus, orders, settings, storeStatusInfo, updateSettings, isHydrated } = useCafe();
   const [staffName, setStaffName] = useState<string | null>(null);
   const [isAuthChecked, setIsAuthChecked] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [isSoundMuted, setIsSoundMuted] = useState<boolean>(false);
+  const [isManualPosOpen, setIsManualPosOpen] = useState<boolean>(false);
+
+  const prevPendingCountRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const savedStaff = sessionStorage.getItem('cafe_admin_staff');
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (savedStaff) setStaffName(savedStaff);
-    setIsAuthChecked(true);
+    let isMounted = true;
+
+    const syncClientState = async () => {
+      const savedStaff = sessionStorage.getItem('cafe_admin_staff');
+      if (savedStaff) setStaffName(savedStaff);
+
+      try {
+        if (localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true') {
+          setIsSidebarCollapsed(true);
+        }
+        if (localStorage.getItem(SOUND_MUTE_STORAGE_KEY) === 'true') {
+          setIsSoundMuted(true);
+        }
+      } catch {
+        // Abaikan jika localStorage tidak tersedia
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 950));
+      if (isMounted) setIsAuthChecked(true);
+    };
+
+    syncClientState();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const handleLoginSuccess = (name: string) => {
-    setStaffName(name);
-    sessionStorage.setItem('cafe_admin_staff', name);
+  // Prioritaskan nama kasir aktif dari Pengaturan (Tim Shift) agar tidak tertahan label default login
+  const activeCashierName = settings.activeCashier?.trim();
+  const displayStaffName =
+    activeCashierName && activeCashierName !== 'Kasir Utama'
+      ? activeCashierName
+      : staffName && !staffName.startsWith('Kasir Utama')
+      ? staffName
+      : activeCashierName || staffName || 'Kasir Utama';
+
+  const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
+
+  useEffect(() => {
+    if (!isHydrated || !staffName) return;
+    if (
+      prevPendingCountRef.current !== null &&
+      pendingOrdersCount > prevPendingCountRef.current &&
+      !isSoundMuted
+    ) {
+      playNewOrderChime();
+    }
+    prevPendingCountRef.current = pendingOrdersCount;
+  }, [pendingOrdersCount, isHydrated, staffName, isSoundMuted]);
+
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleSoundMute = () => {
+    setIsSoundMuted((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SOUND_MUTE_STORAGE_KEY, String(next));
+      } catch {}
+      if (!next) playNewOrderChime();
+      return next;
+    });
+  };
+
+  const handleQuickToggleStore = async () => {
+    const nextMode = storeStatusInfo.isOpen ? 'closed' : 'open';
+    await updateSettings({
+      ...settings,
+      storeMode: nextMode,
+    });
+  };
+
+  const handleLoginSuccess = async (name: string) => {
+    const cleanInput = name.trim();
+    const isGenericLabel = !cleanInput || cleanInput.startsWith('Kasir Utama');
+    const resolvedName =
+      isGenericLabel && settings.activeCashier
+        ? settings.activeCashier
+        : cleanInput || settings.activeCashier || 'Kasir Utama';
+
+    setStaffName(resolvedName);
+    sessionStorage.setItem('cafe_admin_staff', resolvedName);
+
+    if (!isGenericLabel && resolvedName !== settings.activeCashier) {
+      const nextCashiers = settings.cashiers.some(
+        (c) => c.toLowerCase() === resolvedName.toLowerCase()
+      )
+        ? settings.cashiers
+        : [...settings.cashiers, resolvedName];
+
+      await updateSettings({
+        ...settings,
+        cashiers: nextCashiers,
+        activeCashier: resolvedName,
+      });
+    }
   };
 
   const handleLogout = () => {
@@ -122,43 +259,70 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <>
-      {!isReady && (
-        <div className="min-h-screen bg-slate-50/80 flex flex-col items-center justify-center p-4">
-          <div className="bg-white border border-slate-200/80 rounded-3xl p-7 shadow-sm flex flex-col items-center text-center space-y-3 max-w-xs w-full">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Loader2 className="w-7 h-7 animate-spin" />
-            </div>
-            <p className="text-xs font-extrabold text-slate-700 tracking-wide">Memuat Sistem Kasir...</p>
-          </div>
-        </div>
-      )}
+      {!isReady && <BrandLoader subtitle="Memuat Sistem Kasir..." />}
 
       {isReady && !staffName && <AdminLogin onSuccess={handleLoginSuccess} />}
 
-      <div className={isAuthenticated ? 'min-h-screen bg-slate-50/70 flex flex-col md:flex-row pb-24 md:pb-0' : 'hidden'}>
-        <aside className="hidden md:flex md:w-64 lg:w-72 bg-white border-r border-slate-200/80 flex-col justify-between sticky top-0 h-screen p-5 shrink-0">
-          <div className="space-y-6">
-            <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-              {settings.logoUrl ? (
-                <img
-                  src={settings.logoUrl}
-                  alt={settings.posTitle}
-                  className="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0"
-                />
-              ) : (
-                <div className="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                  <Coffee className="w-6 h-6" />
-                </div>
-              )}
-              <div className="min-w-0">
-                <div className="flex items-center gap-1">
-                  <span className="font-extrabold text-slate-900 text-sm lg:text-base truncate">
-                    {settings.posTitle}
-                  </span>
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
-                </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate">{staffName}</p>
+      <div
+        className={
+          isAuthenticated
+            ? 'min-h-screen bg-slate-50/50 flex flex-col md:flex-row pb-24 md:pb-0'
+            : 'hidden'
+        }
+      >
+        {/* Sidebar Desktop Collapsible */}
+        <aside
+          className={`hidden md:flex bg-white border-r border-slate-200/80 flex-col justify-between sticky top-0 h-screen shrink-0 transition-all duration-300 ${
+            isSidebarCollapsed ? 'w-20 p-3' : 'w-64 lg:w-72 p-5'
+          }`}
+        >
+          <div className="space-y-5">
+            <div
+              className={`flex items-center pb-4 border-b border-slate-100 ${
+                isSidebarCollapsed ? 'justify-center' : 'justify-between gap-2'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                {settings.logoUrl ? (
+                  <img
+                    src={settings.logoUrl}
+                    alt={settings.posTitle}
+                    className="w-10 h-10 rounded-2xl object-cover border border-slate-200 shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                    <Coffee className="w-5 h-5" />
+                  </div>
+                )}
+
+                {!isSidebarCollapsed && (
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1">
+                      <span className="font-extrabold text-slate-900 text-sm lg:text-base truncate">
+                        {settings.posTitle}
+                      </span>
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
+                    </div>
+                    <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1 truncate mt-0.5">
+                      <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>Kasir Shift:</span>
+                      <span className="font-bold text-slate-700 truncate">{displayStaffName}</span>
+                    </p>
+                  </div>
+                )}
               </div>
+
+              {!isSidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  title="Tutup Sidebar"
+                  aria-label="Tutup Sidebar"
+                  className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-200/70 transition shrink-0 cursor-pointer"
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
             <nav className="space-y-1.5">
@@ -169,7 +333,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs lg:text-sm font-extrabold border transition ${
+                    title={isSidebarCollapsed ? item.label : undefined}
+                    className={`relative w-full flex items-center rounded-2xl text-xs lg:text-sm font-extrabold border transition ${
+                      isSidebarCollapsed ? 'justify-center p-2' : 'justify-between px-3 py-2.5'
+                    } ${
                       isActive
                         ? `${item.activeRing} shadow-2xs`
                         : 'border-transparent text-slate-600 hover:bg-slate-50'
@@ -181,10 +348,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       >
                         <Icon className="w-4 h-4" />
                       </span>
-                      <span>{item.label}</span>
+                      {!isSidebarCollapsed && <span>{item.label}</span>}
                     </span>
 
-                    {item.badge && (
+                    {!isSidebarCollapsed && item.badge && (
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
                           item.badgeType === 'alert'
@@ -192,6 +359,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             : 'bg-slate-100 text-slate-600'
                         }`}
                       >
+                        {item.badge}
+                      </span>
+                    )}
+
+                    {isSidebarCollapsed && item.badgeType === 'alert' && item.badge && (
+                      <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-extrabold min-w-4 h-4 px-1 rounded-full flex items-center justify-center shadow-2xs">
                         {item.badge}
                       </span>
                     )}
@@ -205,31 +378,52 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link
               href="/?preview=admin"
               target="_blank"
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-slate-50/80 hover:bg-teal-50/70 border border-slate-200/80 hover:border-teal-200 text-slate-800 text-xs font-extrabold transition"
+              title={isSidebarCollapsed ? 'Preview Halaman Utama' : undefined}
+              className={`w-full flex items-center rounded-2xl bg-slate-50/80 hover:bg-teal-50/70 border border-slate-200/80 hover:border-teal-200 text-slate-800 text-xs font-extrabold transition ${
+                isSidebarCollapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2.5'
+              }`}
             >
               <span className="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center shrink-0">
                 <Store className="w-4 h-4" />
               </span>
-              <span>Preview Halaman Utama</span>
+              {!isSidebarCollapsed && <span>Preview Halaman Utama</span>}
             </Link>
 
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-rose-50/60 hover:bg-rose-100/80 border border-rose-200/80 text-rose-700 text-xs font-extrabold active:scale-95 transition cursor-pointer"
+              title={isSidebarCollapsed ? 'Keluar Shift' : undefined}
+              className={`w-full flex items-center rounded-2xl bg-rose-50/60 hover:bg-rose-100/80 border border-rose-200/80 text-rose-700 text-xs font-extrabold active:scale-95 transition cursor-pointer ${
+                isSidebarCollapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2.5'
+              }`}
             >
               <span className="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                 <LogOut className="w-4 h-4" />
               </span>
-              <span>Keluar Shift</span>
+              {!isSidebarCollapsed && <span>Keluar Shift</span>}
             </button>
           </div>
         </aside>
 
+        {/* Konten Utama Kanan */}
         <div className="flex-1 flex flex-col min-w-0">
           <header className="sticky top-0 z-30 bg-white border-b border-slate-100 px-4 py-3">
             <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  title={isSidebarCollapsed ? 'Buka Sidebar' : 'Tutup Sidebar'}
+                  aria-label={isSidebarCollapsed ? 'Buka Sidebar' : 'Tutup Sidebar'}
+                  className="hidden md:flex w-9 h-9 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border border-slate-200/80 items-center justify-center transition shrink-0 cursor-pointer"
+                >
+                  {isSidebarCollapsed ? (
+                    <PanelLeftOpen className="w-4 h-4" />
+                  ) : (
+                    <PanelLeftClose className="w-4 h-4" />
+                  )}
+                </button>
+
                 {settings.logoUrl ? (
                   <img
                     src={settings.logoUrl}
@@ -241,33 +435,77 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <Coffee className="w-5 h-5" />
                   </div>
                 )}
+
                 <div className="min-w-0">
                   <h1 className="text-sm sm:text-lg font-extrabold text-slate-900 truncate">
                     {pageTitleMap[pathname] || settings.posTitle}
                   </h1>
-                  <p className="text-[11px] text-slate-400 font-medium truncate">
-                    Shift Aktif: <span className="text-emerald-700 font-bold">{staffName}</span>
+                  <p className="text-[11px] text-slate-400 font-medium flex items-center gap-1 truncate mt-0.5">
+                    <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Kasir Shift:</span>
+                    <span className="text-emerald-700 font-bold truncate">{displayStaffName}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 md:hidden">
-                <Link
-                  href="/?preview=admin"
-                  target="_blank"
-                  aria-label="Preview Halaman Utama"
-                  className="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-600 active:scale-95 transition"
-                >
-                  <Store className="w-4 h-4" />
-                </Link>
+              {/* Aksi Cepat Header: Status Toko, Suara Notifikasi, Kasir Walk-in */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={handleLogout}
-                  aria-label="Keluar"
-                  className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 active:scale-95 transition"
+                  onClick={handleQuickToggleStore}
+                  title="Klik untuk Buka / Tutup Toko Cepat"
+                  className={`px-2.5 py-2 rounded-xl border text-[11px] font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
+                    storeStatusInfo.isOpen
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                      : 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                  }`}
                 >
-                  <LogOut className="w-4 h-4" />
+                  <Power className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">
+                    {storeStatusInfo.isOpen ? 'Toko Buka' : 'Toko Tutup'}
+                  </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={toggleSoundMute}
+                  title={isSoundMuted ? 'Nyalakan Suara Pesanan' : 'Bisukan Suara Pesanan'}
+                  className={`p-2 rounded-xl border transition cursor-pointer ${
+                    isSoundMuted
+                      ? 'bg-slate-50 border-slate-200 text-slate-400'
+                      : 'bg-amber-50 border-amber-200 text-amber-600'
+                  }`}
+                >
+                  {isSoundMuted ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsManualPosOpen(true)}
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Kasir</span>
+                </button>
+
+                <div className="flex items-center gap-1.5 md:hidden">
+                  <Link
+                    href="/?preview=admin"
+                    target="_blank"
+                    aria-label="Preview Halaman Utama"
+                    className="p-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-600 active:scale-95 transition"
+                  >
+                    <Store className="w-4 h-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    aria-label="Keluar"
+                    className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 active:scale-95 transition"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
           </header>
@@ -292,7 +530,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   }`}
                 >
                   <div className="relative">
-                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center ${item.iconBg}`}>
+                    <span
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center ${item.iconBg}`}
+                    >
                       <Icon className="w-3.5 h-3.5" />
                     </span>
                     {item.badgeType === 'alert' && item.badge && (
@@ -308,6 +548,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </nav>
       </div>
+
+      {/* Modal POS Kasir Walk-in */}
+      <ManualPosModal isOpen={isManualPosOpen} onClose={() => setIsManualPosOpen(false)} />
     </>
   );
 }

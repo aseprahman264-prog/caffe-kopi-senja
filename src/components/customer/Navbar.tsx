@@ -3,11 +3,19 @@
 import React from 'react';
 import Link from 'next/link';
 import { useCafe } from '@/context/CafeContext';
-import { Coffee, Sparkles, MapPin, ShoppingBag, Pencil } from 'lucide-react';
+import {
+  Coffee,
+  MapPin,
+  ShoppingCart,
+  Pencil,
+  CalendarOff,
+  Lock,
+} from 'lucide-react';
 
 export default function Navbar() {
-  const { cart, customer, settings, clearCustomerSession } = useCafe();
+  const { cart, customer, settings, storeStatusInfo, clearCustomerSession } = useCafe();
   const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+  const isHolidayClosed = !storeStatusInfo.isOpen && Boolean(storeStatusInfo.holidayReason);
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100">
@@ -27,12 +35,9 @@ export default function Navbar() {
           )}
 
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight truncate">
-                {settings.cafeName}
-              </span>
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
-            </div>
+            <span className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight truncate block">
+              {settings.cafeName}
+            </span>
 
             {customer && (
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 flex-wrap">
@@ -41,7 +46,7 @@ export default function Navbar() {
                   Meja #{customer.tableNumber}
                 </span>
                 <span>•</span>
-                <span className="font-semibold text-slate-700 truncate max-w-[140px] sm:max-w-none">
+                <span className="font-semibold text-slate-700 truncate max-w-[120px] sm:max-w-none">
                   {customer.name}
                 </span>
                 <button
@@ -57,18 +62,43 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Kanan: Tombol Keranjang */}
-        <Link
-          href="/cart"
-          className="relative p-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 text-slate-700 hover:text-emerald-700 transition active:scale-95 shrink-0"
-        >
-          <ShoppingBag className="w-5 h-5" />
-          {totalQty > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold min-w-5 h-5 px-1 rounded-full flex items-center justify-center shadow-xs">
-              {totalQty}
+        {/* Kanan: Status Toko + Ikon Keranjang Berwarna */}
+        <div className="flex items-center gap-3 shrink-0">
+          {!storeStatusInfo.isOpen && (
+            <span
+              className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${
+                isHolidayClosed
+                  ? 'bg-amber-50 border-amber-200 text-amber-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-700'
+              }`}
+            >
+              {isHolidayClosed ? (
+                <>
+                  <CalendarOff className="w-3 h-3 text-amber-600" />
+                  <span>Libur</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3 h-3 text-rose-600" />
+                  <span>Tutup</span>
+                </>
+              )}
             </span>
           )}
-        </Link>
+
+          <Link
+            href="/cart"
+            aria-label="Buka Keranjang"
+            className="group relative p-1.5 text-emerald-600 hover:text-emerald-700 transition-transform hover:scale-110 active:scale-95 shrink-0"
+          >
+            <ShoppingCart className="w-6 h-6 stroke-[2.25]" />
+            {totalQty > 0 && (
+              <span className="absolute -top-1 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold min-w-5 h-5 px-1 rounded-full flex items-center justify-center ring-2 ring-white shadow-2xs">
+                {totalQty}
+              </span>
+            )}
+          </Link>
+        </div>
       </div>
     </header>
   );
